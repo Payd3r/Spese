@@ -16,6 +16,9 @@ test('recovers late bookings, links manual expenses and remains idempotent', asy
       if (sql.includes('SELECT bs.*')) return { rows: [{ id: 1, user_id: 'user', account_uid: 'account', local_account_id: 8, aspsp_name: 'Revolut' }] };
       if (sql.includes('FROM categories')) return { rows: [{ id: 1, type: 'income' }, { id: 2, type: 'expense' }] };
       if (sql.includes('WHERE banking_account_uid')) return { rows: stored.has(args[1]) ? [stored.get(args[1])] : [] };
+      if (sql.includes('SELECT id FROM transactions') && sql.includes('banking_entry_reference =')) {
+        return { rows: stored.has(args[2]) ? [stored.get(args[2])] : [] };
+      }
       if (sql.includes('SELECT id FROM transactions') && args[3] === 17) return { rows: [{ id: 'a' }, { id: 'b' }] };
       if (sql.includes('SELECT id FROM transactions')) return { rows: args[3] === 16 && manual.available !== false ? [manual] : [] };
       if (sql.includes('UPDATE transactions SET')) { manual.available = false; stored.set(args[1], manual); }

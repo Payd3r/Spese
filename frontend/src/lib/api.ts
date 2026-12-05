@@ -11,7 +11,7 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 5000,
+  timeout: 15000,
 });
 
 apiClient.interceptors.request.use(
@@ -66,6 +66,7 @@ export const api = {
     create: (data: { name: string; icon?: string; currency: string }) => apiClient.post('/accounts', data),
     update: (id: number, data: { name?: string; icon?: string; currency?: string }) => apiClient.put(`/accounts/${id}`, data),
     delete: (id: number) => apiClient.delete(`/accounts/${id}`),
+    reconcile: (id: number, balance: number) => apiClient.post(`/accounts/${id}/reconcile`, { balance }),
   },
   
   categories: {
@@ -181,6 +182,43 @@ export const api = {
       linkExisting?: boolean;
     }) => apiClient.post('/banking/sync', data || {}),
     deleteSession: (id: number) => apiClient.delete(`/banking/sessions/${id}`),
+  },
+
+  wealth: {
+    overview: (live = false) => apiClient.get('/wealth/overview', { params: live ? { live: 1 } : {} }),
+    history: (days = 365) => apiClient.get('/wealth/history', { params: { days } }),
+    sync: () => apiClient.post('/wealth/sync', {}, { timeout: 60000 }),
+    refreshPrices: () => apiClient.post('/wealth/prices/refresh', {}, { timeout: 60000 }),
+    updateHolding: (id: number, data: { quantity?: number; costBasis?: number; ticker?: string }) =>
+      apiClient.put(`/wealth/holdings/${id}`, data),
+    getSettings: () => apiClient.get('/wealth/settings'),
+    updateSettings: (data: Record<string, string | number>) => apiClient.put('/wealth/settings', data),
+  },
+
+  ai: {
+    status: () => apiClient.get('/ai/status'),
+    run: () => apiClient.post('/ai/run'),
+    reprocess: (from: string, to: string) => apiClient.post('/ai/reprocess', { from, to }),
+    tags: () => apiClient.get('/ai/tags'),
+    createTag: (name: string) => apiClient.post('/ai/tags', { name }),
+    renameTag: (id: number, name: string) => apiClient.put(`/ai/tags/${id}`, { name }),
+    deleteTag: (id: number) => apiClient.delete(`/ai/tags/${id}`),
+    reviewCount: () => apiClient.get('/ai/review/count'),
+    review: () => apiClient.get('/ai/review'),
+    confirm: (ids: number[]) => apiClient.post('/ai/review/confirm', { ids }),
+    correct: (id: number, data: { categoryId?: number; title?: string; tagIds?: number[] }) =>
+      apiClient.put(`/ai/review/${id}`, data),
+  },
+
+  analytics: {
+    savingsRate: () => apiClient.get('/analytics/savings-rate'),
+    fees: () => apiClient.get('/analytics/fees'),
+    monthForecast: () => apiClient.get('/analytics/month-forecast'),
+    spendingPace: () => apiClient.get('/analytics/spending-pace'),
+    recurring: () => apiClient.get('/analytics/recurring'),
+    saveRecurring: (data: any, id?: number) =>
+      id ? apiClient.put(`/analytics/recurring/${id}`, data) : apiClient.post('/analytics/recurring', data),
+    deleteRecurring: (id: number) => apiClient.delete(`/analytics/recurring/${id}`),
   },
 
   push: {

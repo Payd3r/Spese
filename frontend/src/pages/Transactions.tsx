@@ -724,8 +724,8 @@ export default function Transactions() {
               <span className="text-[10px] md:text-xs text-muted-foreground uppercase font-semibold block mb-0.5">
                 {isMobile ? "Uscite" : "Uscite Periodo"}
               </span>
-              <span className="text-sm md:text-base font-bold text-red-400">
-                {formatCurrency(Math.abs(expenseTotal))} €
+              <span className="text-sm md:text-base font-bold text-red-400 whitespace-nowrap">
+                {formatCurrency(Math.abs(expenseTotal))}&nbsp;€
               </span>
             </div>
             <div className="text-center">
@@ -733,20 +733,20 @@ export default function Transactions() {
                 {isMobile ? "Bilancio" : "Bilancio Periodo"}
               </span>
               <span
-                className={`text-2xl md:text-3xl font-extrabold ${
+                className={`text-xl sm:text-2xl md:text-3xl font-extrabold whitespace-nowrap ${
                   balance === 0 ? "text-white" : balance > 0 ? "text-green-400" : "text-red-400"
                 }`}
               >
                 {balance < 0 ? "- " : ""}
-                {formatCurrency(Math.abs(balance))} €
+                {formatCurrency(Math.abs(balance))}&nbsp;€
               </span>
             </div>
             <div className="text-center md:text-right">
               <span className="text-[10px] md:text-xs text-muted-foreground uppercase font-semibold block mb-0.5">
                 {isMobile ? "Entrate" : "Entrate Periodo"}
               </span>
-              <span className="text-sm md:text-base font-bold text-green-400">
-                {formatCurrency(Math.abs(incomeTotal))} €
+              <span className="text-sm md:text-base font-bold text-green-400 whitespace-nowrap">
+                {formatCurrency(Math.abs(incomeTotal))}&nbsp;€
               </span>
             </div>
           </div>

@@ -34,10 +34,10 @@ registerRoute(
 );
 
 registerRoute(
-  ({ url }) => url.pathname.startsWith("/api/"),
+  ({ url }) => url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/auth/"),
   new NetworkFirst({
     cacheName: "api-cache",
-    networkTimeoutSeconds: 4,
+    networkTimeoutSeconds: 10,
     plugins: [
       new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 5 }),
     ],

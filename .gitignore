@@ -40,3 +40,7 @@ data/
 # Misc
 coverage/
 .cache/
+
+.portfolio-export
+# Backups DB
+backups/

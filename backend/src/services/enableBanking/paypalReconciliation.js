@@ -1,5 +1,16 @@
+function normalizeText(value) {
+  return String(value || '')
+    .replace(/[äÄ]/g, 'ae')
+    .replace(/[öÖ]/g, 'oe')
+    .replace(/[üÜ]/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 function merchantName(value, card = false) {
-  let text = String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  let text = normalizeText(value);
   if (card) {
     // A card payment must explicitly identify PayPal as intermediary.
     const match = text.match(/\bpaypal\b[\s*.:/-]*(.+)/);
@@ -13,8 +24,29 @@ function sameMerchant(paypal, card) {
   const merchant = merchantName(paypal.title);
   const description = merchantName(card.title, true);
   if (!merchant || !description) return false;
-  return merchant === description || (merchant.length >= 5 && description.startsWith(merchant)
-    && ['com', 'it', 'eu'].includes(description.slice(merchant.length)));
+  // Card descriptors commonly repeat the merchant and append its legal form
+  // (e.g. "Paypal *parkos Parkos B.v"). Keep the suffix constrained so
+  // similarly named merchants such as "musescoreother" do not match.
+  if (merchant === description) return true;
+  if (description.startsWith(merchant)) {
+    if (merchant.length < 5) return false;
+    const suffix = description.slice(merchant.length);
+    return suffix.startsWith(merchant)
+      || /^(?:bv|bvb|ltd|limited|llc|inc|gmbh|srl|spa|sa|oy|ab|plc)/.test(suffix);
+  }
+  // Card descriptors often truncate long merchant names or legal suffixes
+  // (e.g. "Wiener Linien GmbH & Co KG" -> "PAYPAL *WIENERLINIE WI...",
+  // "ÖBB-Personenverkehr AG" -> "PAYPAL *OEBB PV AG...").
+  const firstToken = normalizeText(paypal.title).split(/[^a-z0-9]+/).find(Boolean) || '';
+  if (firstToken.length >= 4 && description.startsWith(firstToken)) return true;
+  // Booking.com is commonly reported as "Booking.com BV" by PayPal and
+  // "Paypal *bookingcomb Booki" by the funding card. Require a long shared
+  // prefix (at least 8 chars and 75% of the PayPal merchant) to avoid broad
+  // matches on short/common names.
+  let shared = 0;
+  while (shared < merchant.length && shared < description.length
+    && merchant[shared] === description[shared]) shared++;
+  return shared >= 8 && shared / merchant.length >= 0.75;
 }
 
 function dateOnly(value) {
@@ -30,7 +62,10 @@ export function findPayPalPairs(rows) {
     payment,
     cards: cards.filter(card => card.user_id === payment.user_id
       && card.currency === payment.currency
-      && Math.round(Number(card.amount) * 100) === Math.round(Number(payment.amount) * 100)
+      && Math.round(Number(card.amount) * 100) > 0
+      && Math.round(Number(card.amount) * 100) <= Math.round(Number(payment.amount) * 100)
+      && (Math.round(Number(card.amount) * 100) === Math.round(Number(payment.amount) * 100)
+        || Math.round(Number(payment.amount) * 100) - Math.round(Number(card.amount) * 100) >= 50)
       && Math.abs(Date.parse(dateOnly(card.transaction_date)) - Date.parse(dateOnly(payment.transaction_date))) <= 7 * 86400000
       && sameMerchant(payment, card)),
   }));
@@ -58,7 +93,7 @@ export async function reconcilePayPalPayments(client, { userId = null, dateFrom,
       AND ($1::uuid IS NULL OR t.user_id = $1)
     ON CONFLICT (banking_account_uid, banking_entry_reference) DO NOTHING`, [userId]);
 
-  const { rows } = await client.query(`SELECT t.*, a.name AS account_name, a.currency,
+  const { rows: rawRows } = await client.query(`SELECT t.*, a.name AS account_name, a.currency,
       EXISTS (SELECT 1 FROM banking_transaction_sources s
         WHERE s.transaction_id = t.id AND lower(s.account_name) = 'paypal') AS has_paypal_source
     FROM transactions t JOIN accounts a ON a.id = t.account_id
@@ -66,9 +101,28 @@ export async function reconcilePayPalPayments(client, { userId = null, dateFrom,
       AND t.transaction_date::date BETWEEN ($2::date - INTERVAL '7 day') AND $3::date
       AND t.type = 'expense'
     ORDER BY t.id FOR UPDATE OF t`, [userId, dateFrom, dateTo]);
+  // L'AI può normalizzare il titolo: il matching usa sempre la descrizione bancaria originale.
+  const rows = rawRows.map((r) => (r.raw_description ? { ...r, title: r.raw_description } : r));
   const { pairs, ambiguous } = findPayPalPairs(rows);
   const merged = [];
   for (const { paypal, card } of pairs) {
+    const isPartialFunding = Math.round(Number(card.amount) * 100)
+      < Math.round(Number(paypal.amount) * 100);
+    if (isPartialFunding) {
+      // The PayPal row represents the full purchase; the card row is only the
+      // funding portion. Keep the expense once at the PayPal total and attach
+      // the card source so later syncs cannot recreate its partial amount.
+      await client.query(`UPDATE banking_transaction_sources SET transaction_id = $1 WHERE transaction_id = $2`, [paypal.id, card.id]);
+      await client.query(`UPDATE transactions SET
+          note = CASE WHEN position($2 in COALESCE(note, '')) = 0
+            THEN concat_ws(E'\n', NULLIF(note, ''), $2) ELSE note END,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1`, [paypal.id,
+        `Finanziato anche da ${card.account_name}: ${Number(card.amount).toFixed(2)} ${paypal.currency}`]);
+      await client.query('DELETE FROM transactions WHERE id = $1', [card.id]);
+      merged.push({ paypalId: card.id, transactionId: paypal.id, account: paypal.account_name, amount: card.amount, partialFunding: true });
+      continue;
+    }
     // Preserve the original PayPal row, including its ID, in the source snapshot.
     await client.query(`UPDATE banking_transaction_sources SET transaction_id = $1 WHERE transaction_id = $2`, [card.id, paypal.id]);
     // Keep any category/note assigned by the user to the PayPal expense.

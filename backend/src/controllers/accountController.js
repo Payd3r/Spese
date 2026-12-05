@@ -12,6 +12,7 @@ export const getAccounts = async (req, res, next) => {
         a.name, 
         a.icon, 
         a.currency,
+        a.kind,
         COALESCE(
           (SELECT SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END)
            FROM transactions WHERE account_id = a.id), 0
@@ -29,6 +30,7 @@ export const getAccounts = async (req, res, next) => {
       name: acc.name,
       icon: acc.icon,
       currency: acc.currency,
+      kind: acc.kind,
       balance: parseFloat(acc.balance),
       createdAt: acc.created_at,
       updatedAt: acc.updated_at
@@ -92,8 +94,8 @@ export const createAccount = async (req, res, next) => {
     }
     
     const result = await pool.query(
-      `INSERT INTO accounts (user_id, name, icon, currency)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO accounts (user_id, name, icon, currency, kind)
+       VALUES ($1, $2, $3, $4, CASE WHEN lower($2) IN ('kraken','investimenti') THEN 'investment' ELSE 'liquidity' END)
        RETURNING id, name, icon, currency, created_at, updated_at`,
       [userId, name, icon || null, currency]
     );

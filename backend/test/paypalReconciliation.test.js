@@ -8,11 +8,31 @@ test('matches PayPal to a funding card, even with delayed booking and formatted 
   assert.equal(findPayPalPairs([payment, card]).pairs.length, 1);
   assert.equal(findPayPalPairs([card, payment]).pairs.length, 1);
   assert.equal(findPayPalPairs([payment, { ...card, account_name: 'Fineco', title: 'PAGAMENTO PAYPAL *MUSESCORE Carta N. *** Data operazione 13/10/26' }]).pairs.length, 1);
+  assert.equal(findPayPalPairs([
+    { ...payment, id: 10, amount: 25.20, title: 'Wiener Linien GmbH & Co KG', transaction_date: '2026-11-30' },
+    { ...card, id: 11, account_name: 'Fineco', amount: 25.20, title: 'PAYPAL *WIENERLINIE WI 17909125 AT', transaction_date: '2026-12-02' },
+  ]).pairs.length, 1);
+  assert.equal(findPayPalPairs([
+    { ...payment, id: 12, amount: 2.30, title: 'ÖBB-Personenverkehr AG', transaction_date: '2026-11-30' },
+    { ...card, id: 13, account_name: 'Fineco', amount: 2.30, title: 'PAYPAL *OEBB PV AG OEB 4029357733 A', transaction_date: '2026-12-02' },
+  ]).pairs.length, 1);
+  assert.equal(findPayPalPairs([
+    { ...payment, title: 'Parkos' },
+    { ...card, title: 'Paypal *parkos Parkos B.v' },
+  ]).pairs.length, 1);
+  const booking = findPayPalPairs([
+    { ...payment, id: 20, amount: '97.67', title: 'Booking.com BV', transaction_date: '2026-11-15' },
+    { ...card, id: 21, amount: '65.57', title: 'Paypal *bookingcomb Booki', transaction_date: '2026-11-15' },
+  ]);
+  assert.equal(booking.pairs.length, 1);
+  assert.equal(booking.pairs[0].paypal.amount, '97.67');
+  assert.equal(booking.pairs[0].card.amount, '65.57');
 });
 
 test('equal amounts alone never merge unrelated payments', () => {
   for (const changed of [
     { title: 'Supermarket' }, { title: 'Paypal *othermerchant' }, { title: 'Paypal *musescoreother' },
+    { title: 'Paypal *musescore', amount: '1.50' },
     { amount: '1.46' }, { currency: 'USD' }, { user_id: 'other-user' },
     { transaction_date: '2026-10-21' }, { type: 'income' }, { has_paypal_source: true },
   ]) assert.equal(findPayPalPairs([payment, { ...card, ...changed }]).pairs.length, 0, JSON.stringify(changed));

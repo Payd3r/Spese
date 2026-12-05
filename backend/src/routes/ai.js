@@ -1,0 +1,20 @@
+import express from 'express';
+import { authMiddleware } from '../middleware/auth.js';
+import * as c from '../controllers/aiController.js';
+
+const router = express.Router();
+router.use(authMiddleware);
+router.get('/tags', c.listTags);
+router.post('/tags', c.createTag);
+router.put('/tags/:id', c.renameTag);
+router.delete('/tags/:id', c.deleteTag);
+router.put('/transactions/:id/tags', c.setTransactionTags);
+router.get('/review/count', c.reviewCount);
+router.get('/review', c.listReview);
+router.post('/review/confirm', c.confirmReview);
+router.post('/review/:id/confirm', c.confirmReview);
+router.put('/review/:id', c.correctReview);
+router.get('/status', c.aiStatus);
+router.post('/run', c.runAiNow);
+router.post('/reprocess', c.reprocessRange);
+export default router;

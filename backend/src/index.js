@@ -18,6 +18,11 @@ import currencyRoutes from './routes/currencies.js';
 import loanRoutes from './routes/loans.js';
 import bankingRoutes from './routes/banking.js';
 import pushRoutes from './routes/push.js';
+import wealthRoutes from './routes/wealth.js';
+import aiRoutes from './routes/ai.js';
+import analyticsRoutes from './routes/analytics.js';
+import webhookRoutes from './routes/webhooks.js';
+import { startWealthSchedulers } from './services/ai/scheduler.js';
 import { startBankingScheduler } from './services/enableBanking/scheduler.js';
 
 // Load environment variables from project root
@@ -100,6 +105,10 @@ app.use('/api/currencies', currencyRoutes);
 app.use('/api/loans', loanRoutes);
 app.use('/api/banking', bankingRoutes);
 app.use('/api/push', pushRoutes);
+app.use('/api/wealth', wealthRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/webhooks', webhookRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -114,6 +123,7 @@ setInterval(cleanupExpiredSessions, 60 * 60 * 1000);
 
 // Enable Banking AIS scheduler (12/20 Europe/Rome)
 startBankingScheduler();
+startWealthSchedulers();
 
 // Start server
 app.listen(PORT, () => {

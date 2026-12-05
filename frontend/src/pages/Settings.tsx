@@ -1,5 +1,5 @@
 import { GlassCard } from "@/components/GlassCard";
-import { ArrowLeft, ChevronRight, Wallet, Tag, RefreshCw, User, LogOut, Wifi, WifiOff, CloudUpload, Loader2, HandCoins, ShieldCheck, RotateCcw, Landmark, Bell, BellOff, Link2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Wallet, Tag, RefreshCw, User, LogOut, Wifi, WifiOff, CloudUpload, Loader2, HandCoins, ShieldCheck, RotateCcw, PiggyBank, Inbox as InboxIcon, Sparkles, Landmark, Bell, BellOff, Link2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -33,6 +33,9 @@ const settingsGroups = [
   {
     title: "Gestione",
     items: [
+      { icon: PiggyBank, label: "Patrimonio", path: "/wealth" },
+      { icon: InboxIcon, label: "Da revisionare", path: "/inbox" },
+      { icon: Sparkles, label: "AI, tag e ricorrenti", path: "/settings/ai" },
       { icon: Wallet, label: "Conti", path: "/settings/accounts" },
       { icon: Tag, label: "Categorie", path: "/settings/categories" },
       { icon: RefreshCw, label: "Trasferimenti", path: "/settings/transfers" },

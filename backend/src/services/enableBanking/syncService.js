@@ -32,15 +32,17 @@ function daysAgoIsoRome(days) {
   return d.toISOString().slice(0, 10);
 }
 
-async function findExistingByReference(client, accountUid, entryReference) {
+async function findExistingByReference(client, userId, localAccountId, accountUid, entryReference) {
   if (!entryReference) return null;
   const result = await client.query(
     `SELECT id FROM transactions
-     WHERE banking_account_uid = $1 AND banking_entry_reference = $2
-        OR id IN (SELECT transaction_id FROM banking_transaction_sources
-          WHERE banking_account_uid = $1 AND banking_entry_reference = $2)
+     WHERE user_id = $1 AND account_id = $2 AND banking_entry_reference = $3
+        OR id IN (SELECT s.transaction_id FROM banking_transaction_sources s
+          JOIN transactions t ON t.id = s.transaction_id
+          WHERE t.user_id = $1
+            AND s.banking_account_uid = $4 AND s.banking_entry_reference = $3)
      LIMIT 1`,
-    [accountUid, entryReference]
+    [userId, localAccountId, entryReference, accountUid]
   );
   return result.rows[0] || null;
 }
@@ -49,8 +51,8 @@ async function insertBankingTransaction(client, userId, parsed) {
   const result = await client.query(
     `INSERT INTO transactions (
        user_id, account_id, category_id, amount, type, title, note,
-       transaction_date, source, banking_entry_reference, banking_account_uid
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'banking',$9,$10)
+       transaction_date, source, banking_entry_reference, banking_account_uid, ai_status
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'banking',$9,$10,'pending')
      RETURNING id, title, amount, type, account_id, transaction_date`,
     [
       userId,
@@ -189,10 +191,24 @@ export async function syncBankingTransactions({
             try {
               const byRef = await findExistingByReference(
                 client,
+                session.user_id,
+                link.local_account_id,
                 link.account_uid,
                 parsed.entryReference
               );
               if (byRef) {
+                // Multiple Enable Banking links can expose the same local
+                // account movement with different account UIDs. Record this
+                // source against the existing transaction instead of creating
+                // a second copy.
+                await client.query(`INSERT INTO banking_transaction_sources
+                    (banking_account_uid, banking_entry_reference, transaction_id, account_name, snapshot)
+                  SELECT $1, $2, t.id, a.name, to_jsonb(t)
+                  FROM transactions t JOIN accounts a ON a.id = t.account_id
+                  WHERE t.id = $3
+                  ON CONFLICT (banking_account_uid, banking_entry_reference) DO UPDATE
+                    SET transaction_id = EXCLUDED.transaction_id`,
+                [link.account_uid, parsed.entryReference, byRef.id]);
                 summary.skipped += 1;
                 await client.query('COMMIT');
                 continue;

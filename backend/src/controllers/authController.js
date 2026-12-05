@@ -10,7 +10,7 @@ import { ValidationError } from '../middleware/errorHandler.js';
 
 const SINGLE_USER_EMAIL = 'andreamauri2013';
 const JWT_SECRET = process.env.JWT_SECRET || 'tracking-spese-secret-key-30d';
-const SESSION_EXPIRY_DAYS = 30;
+const SESSION_EXPIRY_DAYS = 365;
 
 const getRPID = (req) => {
   if (process.env.RP_ID) return process.env.RP_ID;
@@ -182,7 +182,7 @@ export const verifyPasskeyRegistration = async (req, res, next) => {
       ]
     );
 
-    // Create session for 30 days (multi-device: do not revoke other sessions)
+    // Create session for 1 year (multi-device: do not revoke other sessions)
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: `${SESSION_EXPIRY_DAYS}d` });
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + SESSION_EXPIRY_DAYS);
@@ -223,13 +223,14 @@ export const generatePasskeyLoginOptions = async (req, res, next) => {
 
     const allowCredentials = authResult.rows.map((row) => ({
       id: row.credential_id,
-      transports: row.transports || [],
+      transports: Array.from(new Set([...(row.transports || []), 'hybrid'])),
     }));
 
     const options = await generateAuthenticationOptions({
       rpID,
       allowCredentials,
       userVerification: 'preferred',
+      timeout: 120000,
     });
 
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
@@ -305,7 +306,7 @@ export const verifyPasskeyLogin = async (req, res, next) => {
       dbAuth.credential_id,
     ]);
 
-    // Create session for 30 days (multi-device: do not revoke other sessions)
+    // Create session for 1 year (multi-device: do not revoke other sessions)
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: `${SESSION_EXPIRY_DAYS}d` });
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + SESSION_EXPIRY_DAYS);

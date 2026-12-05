@@ -2,7 +2,8 @@ import { GlassCard } from "@/components/GlassCard";
 import { IconRenderer } from "@/components/IconRenderer";
 import { BottomSheet } from "@/components/BottomSheet";
 import { AccountForm } from "@/components/forms/AccountForm";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Scale } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CardListSkeleton } from "@/components/skeletons/CardListSkeleton";
 import { Link, useLocation } from "react-router-dom";
@@ -35,6 +36,22 @@ export default function ManageAccounts() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [accountToDelete, setAccountToDelete] = useState<number | null>(null);
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
+  const [reconcileFor, setReconcileFor] = useState<Account | null>(null);
+  const [reconcileValue, setReconcileValue] = useState("");
+
+  const handleReconcile = async () => {
+    if (!reconcileFor) return;
+    const target = Number(reconcileValue.replace(",", "."));
+    if (!Number.isFinite(target)) { toast.error("Saldo non valido"); return; }
+    try {
+      const res = await api.accounts.reconcile(reconcileFor.id, target);
+      toast.success(res.data.adjusted ? `Rettifica di ${formatCurrency(res.data.difference)} € registrata` : "Il saldo coincide già");
+      setReconcileFor(null);
+      loadAccounts();
+    } catch {
+      toast.error("Allineamento non riuscito (serve connessione)");
+    }
+  };
 
   useEffect(() => {
     loadAccounts();
@@ -150,6 +167,13 @@ export default function ManageAccounts() {
                   </div>
                 </div>
                 <button
+                  title="Allinea saldo"
+                  onClick={() => { setReconcileFor(account); setReconcileValue(String(account.balance)); }}
+                  className="p-2 hover:bg-white/10 rounded-xl transition-all text-muted-foreground hover:text-white shrink-0"
+                >
+                  <Scale className="w-4 h-4" />
+                </button>
+                <button
                   onClick={() => {
                     setAccountToDelete(account.id);
                     setDeleteDialogOpen(true);
@@ -163,6 +187,22 @@ export default function ManageAccounts() {
           ))}
         </div>
       )}
+
+      <AlertDialog open={!!reconcileFor} onOpenChange={(o) => !o && setReconcileFor(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base font-bold">Allinea saldo — {reconcileFor?.name}</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-muted-foreground">
+              Inserisci il saldo reale: verrà creata una transazione di rettifica pari alla differenza.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Input inputMode="decimal" value={reconcileValue} onChange={(e) => setReconcileValue(e.target.value)} autoFocus />
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annulla</AlertDialogCancel>
+            <AlertDialogAction onClick={handleReconcile}>Allinea</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

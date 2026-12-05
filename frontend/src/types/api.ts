@@ -16,6 +16,7 @@ export interface Account {
   icon?: string;
   currency: string;
   balance: number;
+  kind?: 'liquidity' | 'investment';
   createdAt: string;
   updatedAt: string;
 }

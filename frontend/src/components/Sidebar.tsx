@@ -1,4 +1,4 @@
-import { Home, Plus, Settings, Wallet, Tag, RefreshCw, HandCoins, User, LogOut } from "lucide-react";
+import { Home, Plus, Settings, Wallet, Tag, RefreshCw, HandCoins, User, LogOut, PiggyBank, Inbox, Sparkles } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { clearCache, clearStartupSnapshot } from "@/lib/cacheManager";
@@ -34,6 +34,9 @@ export const Sidebar = ({ onAddClick }: SidebarProps) => {
   const menuItems = [
     { label: "Dashboard", path: "/", icon: Home },
     { label: "Transazioni", path: "/transactions", icon: ArrowIconLeftRight },
+    { label: "Patrimonio", path: "/wealth", icon: PiggyBank },
+    { label: "Da revisionare", path: "/inbox", icon: Inbox },
+    { label: "AI e tag", path: "/settings/ai", icon: Sparkles },
     { label: "Conti", path: "/settings/accounts", icon: Wallet },
     { label: "Categorie", path: "/settings/categories", icon: Tag },
     { label: "Trasferimenti", path: "/settings/transfers", icon: RefreshCw },

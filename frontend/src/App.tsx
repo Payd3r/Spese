@@ -18,6 +18,9 @@ import Auth from "./pages/Auth";
 import Home from "./pages/Home";
 import Transactions from "./pages/Transactions";
 import Settings from "./pages/Settings";
+import Wealth from "./pages/Wealth";
+import Inbox from "./pages/Inbox";
+import ManageAi from "./pages/ManageAi";
 import ManageAccounts from "./pages/ManageAccounts";
 import ManageCategories from "./pages/ManageCategories";
 import ManageTransfers from "./pages/ManageTransfers";
@@ -170,6 +173,9 @@ function AppContent() {
                 }
               />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="/wealth" element={<ProtectedRoute><Wealth /></ProtectedRoute>} />
+              <Route path="/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
+              <Route path="/settings/ai" element={<ProtectedRoute><ManageAi /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </div>

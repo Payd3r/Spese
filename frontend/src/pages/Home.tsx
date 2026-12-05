@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { setStartupSnapshot, getStartupSnapshot, isCountedTransaction } from "@/lib/cacheManager";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBottomSheet } from "@/contexts/BottomSheetContext";
+import { InsightsWidgets, SpendingPaceLight, InboxBanner } from "@/components/InsightsWidgets";
 
 // Helper function to format chart labels based on period
 const formatChartLabel = (date: string, period: string, index: number): string => {
@@ -502,6 +503,8 @@ export default function Home() {
         
         {/* Left Columns (Chart & Transactions list) */}
         <div className="lg:col-span-2 space-y-6">
+          <InboxBanner />
+          <SpendingPaceLight />
           
           {/* Balance & Curve Chart Card */}
           <GlassCard className="p-5 md:p-6">
@@ -839,6 +842,8 @@ export default function Home() {
               </Link>
             </div>
           </GlassCard>
+
+          <InsightsWidgets />
 
           {/* Sync status & DB cache details */}
           <GlassCard className="p-5">
