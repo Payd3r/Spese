@@ -1,13 +1,15 @@
 import axios from 'axios';
 
 export const llmUrl = () => (process.env.LOCAL_LLM_URL || 'http://192.168.0.85:11434').replace(/\/$/, '');
-export const llmModel = () => process.env.LOCAL_LLM_MODEL || 'qwen4:latest';
+export const llmModel = () => process.env.LOCAL_LLM_MODEL || 'qwen4:35b-a3b';
 
 /** Healthcheck rapido: workstation spenta/irraggiungibile => false (nessun errore). */
 export async function isLlmReachable() {
   try {
     const res = await axios.get(`${llmUrl()}/api/tags`, { timeout: 3000 });
-    return res.status === 200;
+    // Se il modello configurato non esiste sul server il worker resta fermo (nessuna transazione segnata 'failed').
+    const names = (res.data?.models || []).map((m) => m.name);
+    return res.status === 200 && names.includes(llmModel());
   } catch {
     return false;
   }

@@ -57,6 +57,7 @@ import {
   writeTransactionsPageState,
 } from "@/lib/transactionsPageState";
 import { usePreventIosBackSwipe } from "@/hooks/usePreventIosBackSwipe";
+import { BulkTagBar } from "@/components/BulkTagBar";
 import { TransactionFiltersSheet } from "@/components/TransactionFiltersSheet";
 import { useBottomSheet } from "@/contexts/BottomSheetContext";
 
@@ -140,6 +141,8 @@ export default function Transactions() {
   const [balance, setBalance] = useState(0);
   const [incomeTotal, setIncomeTotal] = useState(0);
   const [expenseTotal, setExpenseTotal] = useState(0);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1257,6 +1260,14 @@ export default function Transactions() {
           )}
 
           <GlassCard className="p-3 sm:p-4 md:p-5">
+            <div className="flex justify-end mb-2">
+              <button
+                onClick={() => { setSelectMode((m) => !m); setSelected([]); }}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 interactive-press"
+              >
+                {selectMode ? "Annulla selezione" : "Seleziona per tag"}
+              </button>
+            </div>
             {loading && baseTransactions.length === 0 ? (
               <div className="space-y-3">
                 <TransactionRowSkeleton variant="list" />
@@ -1277,6 +1288,14 @@ export default function Transactions() {
                     to={transaction.id > 0 ? `/transaction/${transaction.id}` : "#"}
                     className="block"
                     onClick={(e) => {
+                      if (selectMode) {
+                        e.preventDefault();
+                        if (transaction.id > 0) {
+                          setSelected((sel) => sel.includes(transaction.id)
+                            ? sel.filter((x) => x !== transaction.id) : [...sel, transaction.id]);
+                        }
+                        return;
+                      }
                       persistPageState();
                       if (isMobile && transaction.id > 0) {
                         e.preventDefault();
@@ -1290,6 +1309,10 @@ export default function Transactions() {
                       }`}
                     >
                       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                        {selectMode && (
+                          <input type="checkbox" readOnly checked={selected.includes(transaction.id)}
+                            className="w-4 h-4 shrink-0 accent-white pointer-events-none" />
+                        )}
                         {(() => {
                           const isCounted = isCountedTransaction(
                             transaction,
@@ -1370,6 +1393,16 @@ export default function Transactions() {
           </GlassCard>
         </div>
       </div>
+
+      {selectMode && (
+        <BulkTagBar
+          selectedIds={selected}
+          totalVisible={displayedTransactions.filter((t) => t.id > 0).length}
+          onSelectAll={() => setSelected(displayedTransactions.filter((t) => t.id > 0).map((t) => t.id))}
+          onClear={() => { setSelected([]); setSelectMode(false); }}
+          onDone={() => {}}
+        />
+      )}
 
       {/* Mobile Filters Bottom Sheet */}
       <TransactionFiltersSheet

@@ -56,10 +56,7 @@ export async function computeNetWorth(userId, { liveKraken = false } = {}) {
   const fineBase = Number(s.fineco_base_capital || 0);
   const cashResidual = Number(s.fineco_cash_residual || 0);
   const later = await toDefault(
-    await netTransfers(userId, `a.kind='investment' AND lower(a.name) <> 'kraken' AND COALESCE(t.note,'') NOT ILIKE '%interactive broker%'`, [], s.fineco_base_date || null), cur);
-  // Interactive Brokers: giroconti con nota "interactive broker", valutati al costo (separati da Fineco).
-  const ibCapital = await toDefault(
-    await netTransfers(userId, `a.kind='investment' AND lower(a.name) <> 'kraken' AND COALESCE(t.note,'') ILIKE '%interactive broker%'`, []), cur);
+    await netTransfers(userId, `a.kind='investment' AND lower(a.name) <> 'kraken'`, [], s.fineco_base_date || null), cur);
   const fineNetInvested = fineBase + later;
 
   const { rows: hs } = await pool.query(
@@ -90,15 +87,14 @@ export async function computeNetWorth(userId, { liveKraken = false } = {}) {
     if (rows[0]) { krakenValue = Number(rows[0].equity_eur); krakenSource = krakenSource === 'none' ? 'last_snapshot' : krakenSource + ' (last_snapshot)'; }
   }
 
-  const netInvested = fineNetInvested + krakenDeposits + ibCapital;
-  const marketValue = finecoValue + krakenValue + ibCapital;
+  const netInvested = fineNetInvested + krakenDeposits;
+  const marketValue = finecoValue + krakenValue;
   return {
     currency: cur,
     liquidity: r2(liquidity), receivables: r2(receivables),
     fineco: { netInvested: r2(fineNetInvested), value: r2(finecoValue), pnl: r2(finecoValue - fineNetInvested),
       etfValue: r2(etfValue), etfCost: r2(etfCost), cashResidual: r2(cashResidual), unallocated: r2(unallocated) },
     kraken: { netDeposits: r2(krakenDeposits), value: r2(krakenValue), pnl: r2(krakenValue - krakenDeposits), source: krakenSource },
-    interactiveBrokers: { value: r2(ibCapital) },
     netInvested: r2(netInvested), marketValue: r2(marketValue),
     investmentPnl: r2(marketValue - netInvested),
     netWorth: r2(liquidity + marketValue + receivables),

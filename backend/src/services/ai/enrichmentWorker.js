@@ -5,11 +5,6 @@ import { getSettings } from '../settings.js';
 const BATCH = 12;
 export const DEFAULT_TAGS = ['viaggio-vienna'];
 
-// Indizi semantici per il modello: il solo nome del tag non basta.
-const TAG_HINTS = {
-  'viaggio-vienna': 'spese sostenute durante il viaggio a Vienna/Austria (trasporti Wiener Linien, ÖBB, ristoranti, musei, hotel, negozi a Vienna o in Austria)',
-};
-
 export const runState = { running: false, startedAt: null, finishedAt: null, total: 0, done: 0, failed: 0, reason: null, lastResult: null };
 
 export function normalizeTagName(name) {
@@ -27,7 +22,7 @@ export function merchantKey(raw) {
   return String(raw || '').toLowerCase().replace(/[0-9]+/g, ' ').replace(/[^a-zà-ÿ]+/g, ' ').trim().replace(/\s+/g, ' ').slice(0, 60);
 }
 
-function buildSchema(categoryIds, tagNames) {
+function buildSchema(categoryIds) {
   return {
     type: 'object',
     properties: {
@@ -39,10 +34,8 @@ function buildSchema(categoryIds, tagNames) {
             id: { type: 'integer' },
             merchant: { type: 'string' },
             category_id: { type: 'integer', enum: categoryIds },
-            tags: { type: 'array', maxItems: 2, items: { type: 'string', enum: tagNames } },
-            new_tag_suggestion: { type: 'string' },
           },
-          required: ['id', 'merchant', 'category_id', 'tags'],
+          required: ['id', 'merchant', 'category_id'],
         },
       },
     },
@@ -53,27 +46,17 @@ function buildSchema(categoryIds, tagNames) {
 const SYSTEM = `Sei un assistente che normalizza movimenti bancari italiani.
 Per ogni movimento: 1) "merchant" = nome commerciale pulito e leggibile (es. "PAYPAL *WIENERLINIE WI..." -> "Wiener Linien"), senza codici, numeri di carta o date;
 2) "category_id" = SOLO uno degli id categoria forniti, coerente col tipo (income/expense) del movimento;
-3) "tags" = da 0 a 2 tag SOLO tra quelli forniti, usando il campo "significato" quando presente (lista vuota se nessuno è davvero pertinente: nel dubbio NON assegnare);
-4) "new_tag_suggestion" = opzionale, solo se un nuovo tag è fortemente pertinente. Rispondi solo con JSON.`;
+Non assegnare tag. Rispondi solo con JSON.`;
 
 async function loadContext(userId) {
-  await ensureDefaultTags(userId);
   const cats = (await pool.query(
     `SELECT id, name, type FROM categories
      WHERE (user_id = $1 OR user_id IS NULL) AND COALESCE(exclude_from_totals,false) = false
        AND name NOT IN ('Trasferimento','Prestito','Restituzione prestito') ORDER BY type, name`, [userId])).rows;
-  const tags = (await pool.query('SELECT id, name FROM tags WHERE user_id=$1 ORDER BY name', [userId])).rows;
-  return { cats, tags };
+  return { cats };
 }
 
-async function setTags(client, txId, tagIds) {
-  await client.query('DELETE FROM transaction_tags WHERE transaction_id=$1', [txId]);
-  for (const id of tagIds) {
-    await client.query('INSERT INTO transaction_tags (transaction_id, tag_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [txId, id]);
-  }
-}
-
-async function applyResult(tx, { merchant, categoryId, tagIds }, { saveRule = true } = {}) {
+async function applyResult(tx, { merchant, categoryId }, { saveRule = true } = {}) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -82,14 +65,13 @@ async function applyResult(tx, { merchant, categoryId, tagIds }, { saveRule = tr
       `UPDATE transactions SET raw_description = $2, title = $3, category_id = COALESCE($4, category_id),
          ai_status='completed', ai_processed_at=NOW(), ai_error=NULL, review_status='pending_review'
        WHERE id = $1`, [tx.id, raw, String(merchant).slice(0, 255) || tx.title, categoryId]);
-    await setTags(client, tx.id, tagIds);
     if (saveRule) {
       const key = merchantKey(raw);
       if (key.length >= 3) {
         await client.query(
-          `INSERT INTO merchant_rules (user_id, raw_key, merchant_name, category_id, tag_ids)
-           VALUES ($1,$2,$3,$4,$5)
-           ON CONFLICT (user_id, raw_key) DO NOTHING`, [tx.user_id, key, String(merchant).slice(0, 255), categoryId, tagIds]);
+          `INSERT INTO merchant_rules (user_id, raw_key, merchant_name, category_id)
+           VALUES ($1,$2,$3,$4)
+           ON CONFLICT (user_id, raw_key) DO NOTHING`, [tx.user_id, key, String(merchant).slice(0, 255), categoryId]);
       }
     }
     await client.query('COMMIT');
@@ -105,9 +87,8 @@ async function markFailed(ids, message) {
 }
 
 async function processUser(userId, { dateFrom, dateTo, statuses }) {
-  const { cats, tags } = await loadContext(userId);
+  const { cats } = await loadContext(userId);
   const catById = new Map(cats.map((c) => [c.id, c]));
-  const tagByName = new Map(tags.map((t) => [t.name, t.id]));
 
   // I giroconti/prestiti non vanno elaborati dall'AI.
   await pool.query(
@@ -133,19 +114,17 @@ async function processUser(userId, { dateFrom, dateTo, statuses }) {
     const rule = ruleByKey.get(merchantKey(tx.raw_description || tx.title));
     const cat = rule?.category_id ? catById.get(rule.category_id) : null;
     if (rule && cat && cat.type === tx.type) {
-      await applyResult(tx, { merchant: rule.merchant_name, categoryId: rule.category_id, tagIds: rule.tag_ids || [] }, { saveRule: false });
+      await applyResult(tx, { merchant: rule.merchant_name, categoryId: rule.category_id }, { saveRule: false });
       await pool.query('UPDATE merchant_rules SET hits = hits + 1 WHERE id=$1', [rule.id]);
       runState.done += 1;
     } else toLlm.push(tx);
   }
 
-  const schema = buildSchema(cats.map((c) => c.id), tags.map((t) => t.name));
-  const suggested = new Set();
+  const schema = buildSchema(cats.map((c) => c.id));
   for (let i = 0; i < toLlm.length; i += BATCH) {
     const batch = toLlm.slice(i, i + BATCH);
     const user = JSON.stringify({
       categorie: cats.map((c) => ({ id: c.id, nome: c.name, tipo: c.type })),
-      tag: tags.map((t) => (TAG_HINTS[t.name] ? { nome: t.name, significato: TAG_HINTS[t.name] } : t.name)),
       movimenti: batch.map((t) => ({ id: t.id, descrizione: t.raw_description || t.title, importo: Number(t.amount), tipo: t.type, conto: t.account_name })),
     });
     let parsed;
@@ -164,17 +143,15 @@ async function processUser(userId, { dateFrom, dateTo, statuses }) {
         await markFailed([tx.id], 'Risposta LLM incompleta o categoria incoerente');
         runState.failed += 1; continue;
       }
-      const tagIds = [...new Set((r.tags || []).map((n) => tagByName.get(normalizeTagName(n))).filter(Boolean))].slice(0, 2);
-      if (r.new_tag_suggestion) suggested.add(normalizeTagName(r.new_tag_suggestion));
       try {
-        await applyResult(tx, { merchant: r.merchant.trim(), categoryId: r.category_id, tagIds });
+        await applyResult(tx, { merchant: r.merchant.trim(), categoryId: r.category_id });
         runState.done += 1;
       } catch (e) {
         await markFailed([tx.id], e.message); runState.failed += 1;
       }
     }
   }
-  return [...suggested].filter((n) => n && !tagByName.has(n));
+  return [];
 }
 
 /**

@@ -58,6 +58,36 @@ export const setTransactionTags = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
+/** Assegnazione massiva: aggiunge e/o rimuove tag su più transazioni dell'utente. */
+export const bulkTransactionTags = async (req, res, next) => {
+  try {
+    const toInts = (v) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(Number.isInteger))];
+    const txIds = toInts(req.body.transactionIds);
+    const addIds = toInts(req.body.addTagIds);
+    const removeIds = toInts(req.body.removeTagIds);
+    if (!txIds.length || (!addIds.length && !removeIds.length)) throw new ValidationError('Seleziona transazioni e tag');
+    if (txIds.length > 2000) throw new ValidationError('Troppe transazioni selezionate');
+    const owned = (await pool.query('SELECT id FROM transactions WHERE user_id=$1 AND id = ANY($2::int[])', [req.user.id, txIds])).rows.map((r) => r.id);
+    const tagsOwned = (await pool.query('SELECT id FROM tags WHERE user_id=$1 AND id = ANY($2::int[])', [req.user.id, [...addIds, ...removeIds]])).rows.map((r) => r.id);
+    const add = addIds.filter((i) => tagsOwned.includes(i));
+    const remove = removeIds.filter((i) => tagsOwned.includes(i));
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      if (add.length) {
+        await client.query(
+          `INSERT INTO transaction_tags (transaction_id, tag_id)
+           SELECT t, g FROM unnest($1::int[]) t CROSS JOIN unnest($2::int[]) g ON CONFLICT DO NOTHING`, [owned, add]);
+      }
+      if (remove.length) {
+        await client.query('DELETE FROM transaction_tags WHERE transaction_id = ANY($1::int[]) AND tag_id = ANY($2::int[])', [owned, remove]);
+      }
+      await client.query('COMMIT');
+    } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
+    res.json({ success: true, transactions: owned.length });
+  } catch (e) { next(e); }
+};
+
 // ===== Inbox da revisionare =====
 const REVIEW_SELECT = `
   SELECT t.id, t.title, t.raw_description, t.note, t.amount, t.type, t.transaction_date, t.category_id,

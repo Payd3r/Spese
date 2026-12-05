@@ -19,7 +19,6 @@ interface Overview {
   liquidity: number; receivables: number; netWorth: number; netInvested: number; marketValue: number; investmentPnl: number;
   fineco: { netInvested: number; value: number; pnl: number; cashResidual: number; unallocated: number };
   kraken: { netDeposits: number; value: number; pnl: number; source: string };
-  interactiveBrokers?: { value: number };
   holdings: Holding[]; krakenConfigured: boolean;
 }
 interface HistoryPoint { date: string; netInvested: number; marketValue: number; netWorth: number }
@@ -150,13 +149,6 @@ export default function Wealth() {
           <span>Controvalore: <b className="text-white">{eur(data.fineco.value)}</b></span>
         </div>
       </GlassCard>
-
-      {!!data.interactiveBrokers?.value && (
-        <GlassCard className="p-5 flex items-baseline justify-between">
-          <h2 className="text-sm font-bold">Interactive Brokers <span className="text-[11px] font-normal text-muted-foreground">(al costo)</span></h2>
-          <span className="text-sm font-bold">{eur(data.interactiveBrokers.value)}</span>
-        </GlassCard>
-      )}
 
       <GlassCard className="p-5">
         <div className="flex items-baseline justify-between mb-3">

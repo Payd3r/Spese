@@ -203,6 +203,8 @@ export const api = {
     createTag: (name: string) => apiClient.post('/ai/tags', { name }),
     renameTag: (id: number, name: string) => apiClient.put(`/ai/tags/${id}`, { name }),
     deleteTag: (id: number) => apiClient.delete(`/ai/tags/${id}`),
+    bulkTags: (transactionIds: number[], addTagIds: number[], removeTagIds: number[]) =>
+      apiClient.post('/ai/transactions/tags/bulk', { transactionIds, addTagIds, removeTagIds }),
     reviewCount: () => apiClient.get('/ai/review/count'),
     review: () => apiClient.get('/ai/review'),
     confirm: (ids: number[]) => apiClient.post('/ai/review/confirm', { ids }),

@@ -9,6 +9,7 @@ router.post('/tags', c.createTag);
 router.put('/tags/:id', c.renameTag);
 router.delete('/tags/:id', c.deleteTag);
 router.put('/transactions/:id/tags', c.setTransactionTags);
+router.post('/transactions/tags/bulk', c.bulkTransactionTags);
 router.get('/review/count', c.reviewCount);
 router.get('/review', c.listReview);
 router.post('/review/confirm', c.confirmReview);
