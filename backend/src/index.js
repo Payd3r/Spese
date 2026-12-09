@@ -9,6 +9,7 @@ import { cleanupExpiredSessions } from './controllers/authController.js';
 import pool from './config/database.js';
 
 // Import routes
+import { infoRouter, exportRouter } from './routes/app.js';
 import authRoutes from './routes/auth.js';
 import accountRoutes from './routes/accounts.js';
 import categoryRoutes from './routes/categories.js';
@@ -40,6 +41,7 @@ if (fs.existsSync(envPath)) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
 // Middleware
@@ -97,6 +99,8 @@ app.get('/health', async (req, res) => {
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/app', infoRouter);
+app.use('/api/export', exportRouter);
 app.use('/api/accounts', accountRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/transactions', transactionRoutes);

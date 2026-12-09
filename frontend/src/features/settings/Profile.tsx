@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { Section, TextField, SelectRow, Button, Avatar, Stack } from '@/ui';
+import { toast, haptic, actionSheet } from '@/app';
+import { api } from '@/lib/api';
+import { setCachedUser } from '@/lib/authStorage';
+import { useAuth } from '@/contexts/AuthContext';
+import { SubPage } from './shared';
+import { errMsg } from './api';
+
+const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'CNY', 'INR', 'SEK', 'NOK', 'DKK', 'PLN', 'TRY', 'MXN', 'BRL', 'ZAR', 'AED', 'SAR', 'RUB'];
+
+export default function ProfilePage() {
+  const { user, email } = useAuth();
+  const [name, setName] = useState(user?.name ?? '');
+  const [currency, setCurrency] = useState(user?.defaultCurrency || 'EUR');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const dirty = name.trim() !== (user?.name ?? '') || currency !== (user?.defaultCurrency || 'EUR');
+
+  const pickCurrency = async () => {
+    const id = await actionSheet({ title: 'Valuta predefinita', actions: CURRENCIES.map((c) => ({ id: c, label: c })) });
+    if (id) setCurrency(id);
+  };
+  const save = async () => {
+    setBusy(true); setError(null);
+    try {
+      const { data } = await api.auth.updateProfile({ name: name.trim() || undefined, defaultCurrency: currency });
+      if (user) setCachedUser({ ...user, name: data.name, defaultCurrency: data.defaultCurrency });
+      haptic('success'); toast.success('Profilo aggiornato');
+    } catch (e) { haptic('error'); setError(errMsg(e)); }
+    setBusy(false);
+  };
+
+  return (
+    <SubPage title="Profilo">
+      <Stack align="center" style={{ padding: '8px 0 16px' }}><Avatar name={name || email} size={84} /></Stack>
+      <Section footer="Il nome è mostrato nell'app. La valuta predefinita è usata per nuovi movimenti e totali.">
+        <div className="st-field-row">
+          <TextField label="Nome" value={name} onChange={(v) => setName(v)} autoComplete="name" enterKeyHint="done" placeholder="Il tuo nome" error={error ?? undefined} />
+        </div>
+        <SelectRow label="Valuta predefinita" value={currency} onPress={pickCurrency} />
+        <div className="st-field-row"><span className="t-footnote t-label-2">Account</span><span className="t-body">{user?.email || email}</span></div>
+      </Section>
+      <div className="st-pad"><Button loading={busy} disabled={!dirty} onClick={save}>Salva</Button></div>
+    </SubPage>
+  );
+}

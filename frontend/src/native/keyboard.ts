@@ -1,0 +1,132 @@
+import { useSyncExternalStore } from 'react';
+import { createStore } from './store';
+
+/**
+ * visualViewport -> CSS vars on <html>:
+ *  --vv-h  height of the visual viewport    --vv-top  its offset
+ *  --kb-h  keyboard height (0 closed)       --acc-h   accessory bar height (0/44)
+ *  --app-h = --vv-h - --acc-h               class `kb-open` when keyboard is up
+ */
+const state = createStore({ open: false, height: 0, field: false });
+const TEXT = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=file]),textarea,[contenteditable="true"]';
+
+export function useKeyboard() {
+  return state.use((s) => s);
+}
+export const keyboardState = () => state.get();
+
+export function isTextField(el: Element | null): el is HTMLElement {
+  return !!el && (el as HTMLElement).matches?.(TEXT);
+}
+
+export function blurActive() {
+  const a = document.activeElement as HTMLElement | null;
+  if (a && isTextField(a)) a.blur();
+}
+
+/** Focus without Safari's own scroll. */
+export function focusNoScroll(el: HTMLElement | null) {
+  el?.focus({ preventScroll: true });
+}
+
+function scroller(el: HTMLElement): HTMLElement | null {
+  let p = el.parentElement;
+  while (p && p !== document.body) {
+    const oy = getComputedStyle(p).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+    p = p.parentElement;
+  }
+  return null;
+}
+
+/** Custom replacement for Safari's auto-scroll: keep the field fully visible above the keyboard. */
+export function scrollFocusedIntoView(el: HTMLElement | null = document.activeElement as HTMLElement | null) {
+  if (!el || !isTextField(el)) return;
+  const sc = scroller(el);
+  if (!sc) return;
+  const vv = window.visualViewport;
+  const bottomLimit = (vv ? vv.offsetTop + vv.height : window.innerHeight) - (state.get().field ? 44 : 0) - 12;
+  const r = el.getBoundingClientRect();
+  const sr = sc.getBoundingClientRect();
+  const top = Math.max(sr.top, 0) + 12;
+  if (r.bottom > bottomLimit) sc.scrollBy({ top: r.bottom - bottomLimit + 8, behavior: 'smooth' });
+  else if (r.top < top) sc.scrollBy({ top: r.top - top, behavior: 'smooth' });
+}
+
+function fields(from: HTMLElement): HTMLElement[] {
+  const scope = from.closest('.nv-sheet, .nv-screen') || document.body;
+  return Array.from(scope.querySelectorAll<HTMLElement>(TEXT)).filter(
+    (n) => !(n as HTMLInputElement).disabled && !(n as HTMLInputElement).readOnly && n.offsetParent !== null,
+  );
+}
+export function focusSibling(dir: 1 | -1) {
+  const a = document.activeElement as HTMLElement | null;
+  if (!a) return false;
+  const list = fields(a);
+  const next = list[list.indexOf(a) + dir];
+  if (!next) return false;
+  focusNoScroll(next);
+  scrollFocusedIntoView(next);
+  return true;
+}
+export function hasSibling(dir: 1 | -1) {
+  const a = document.activeElement as HTMLElement | null;
+  if (!a) return false;
+  const list = fields(a);
+  return !!list[list.indexOf(a) + dir];
+}
+
+export function installKeyboard() {
+  const root = document.documentElement;
+  const vv = window.visualViewport;
+  let raf = 0;
+
+  const update = () => {
+    raf = 0;
+    const h = vv ? vv.height : window.innerHeight;
+    const top = vv ? vv.offsetTop : 0;
+    const kb = Math.max(0, Math.round(window.innerHeight - h - top));
+    const open = kb > 100;
+    const field = open && isTextField(document.activeElement);
+    root.style.setProperty('--vv-h', `${Math.round(h)}px`);
+    root.style.setProperty('--vv-top', `${Math.round(top)}px`);
+    root.style.setProperty('--kb-h', `${open ? kb : 0}px`);
+    root.style.setProperty('--acc-h', field ? '44px' : '0px');
+    root.classList.toggle('kb-open', open);
+    const s = state.get();
+    if (s.open !== open || s.height !== kb || s.field !== field) state.set({ open, height: open ? kb : 0, field });
+    if (top || window.scrollY) window.scrollTo(0, 0);
+  };
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
+
+  vv?.addEventListener('resize', schedule);
+  vv?.addEventListener('scroll', schedule);
+  window.addEventListener('resize', schedule);
+  update();
+
+  document.addEventListener('focusin', (e) => {
+    const t = e.target as HTMLElement;
+    if (!isTextField(t)) return;
+    schedule();
+    [60, 250, 450].forEach((d) => setTimeout(() => { if (document.activeElement === t) scrollFocusedIntoView(t); }, d));
+  });
+  document.addEventListener('focusout', () => setTimeout(schedule, 50));
+
+  // interactive dismiss: scrolling a page/sheet downward-drag while typing, or tapping outside
+  let sy = 0, moved = false;
+  document.addEventListener('touchstart', (e) => { sy = e.touches[0].clientY; moved = false; }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!state.get().open || moved) return;
+    const dy = e.touches[0].clientY - sy;
+    const t = e.target as HTMLElement;
+    if (Math.abs(dy) > 14 && !t.closest?.('textarea')) {
+      moved = true;
+      if (dy > 0 || t.closest?.('.nv-sheet-head,.nv-grabber-area')) blurActive();
+    }
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (moved || !isTextField(document.activeElement)) return;
+    const t = e.target as HTMLElement;
+    if (!t.closest?.(`${TEXT},button,a,label,[role="button"],[role="option"],[data-keep-keyboard],.nv-kb-acc`)) blurActive();
+  }, { passive: true });
+}

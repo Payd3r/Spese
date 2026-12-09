@@ -1,0 +1,81 @@
+import { Home, ArrowLeftRight, Wallet, PieChart, Ellipsis, Plus, type LucideIcon } from 'lucide-react';
+import { useRef } from 'react';
+import { navStore, switchTab } from './nav/store';
+import { TABS, type TabId } from './nav/registry';
+import { badgeStore, openNewTransaction, type NewKind } from './quick';
+import { haptic } from '@/native/haptics';
+import { contextMenu } from '@/native/overlays';
+import { HandCoins, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+
+const META: Record<TabId, { label: string; Icon: LucideIcon }> = {
+  today: { label: 'Oggi', Icon: Home },
+  moves: { label: 'Movimenti', Icon: ArrowLeftRight },
+  wealth: { label: 'Patrimonio', Icon: Wallet },
+  insights: { label: 'Analisi', Icon: PieChart },
+  more: { label: 'Altro', Icon: Ellipsis },
+};
+
+export function TabBar() {
+  const active = navStore.use((s) => s.active);
+  const badges = badgeStore.use();
+  const addRef = useRef<HTMLButtonElement>(null);
+  const timer = useRef<number>();
+  const longFired = useRef(false);
+
+  const startLong = () => {
+    longFired.current = false;
+    timer.current = window.setTimeout(async () => {
+      longFired.current = true;
+      haptic('medium');
+      const el = addRef.current;
+      if (!el) return;
+      const id = await contextMenu({
+        anchor: el, preview: false,
+        actions: [
+          { id: 'expense', label: 'Spesa', icon: <ArrowUpRight size={18} /> },
+          { id: 'income', label: 'Entrata', icon: <ArrowDownLeft size={18} /> },
+          { id: 'transfer', label: 'Giroconto', icon: <ArrowLeftRight size={18} /> },
+          { id: 'loan', label: 'Prestito', icon: <HandCoins size={18} /> },
+        ],
+      });
+      if (id) openNewTransaction(id as NewKind);
+    }, 450);
+  };
+  const endLong = () => window.clearTimeout(timer.current);
+
+  return (
+    <nav className="nv-tabbar" aria-label="Navigazione principale">
+      <div className="nv-tabbar-pill glass" role="tablist">
+        {TABS.map((t) => {
+          const { label, Icon } = META[t];
+          const b = badges[t];
+          const on = active === t;
+          return (
+            <button
+              key={t} role="tab" aria-selected={on} aria-label={b ? `${label}, ${b} da vedere` : label}
+              className={`nv-tab ${on ? 'is-active' : ''}`}
+              onClick={() => { haptic('selection'); switchTab(t); }}
+            >
+              <span className="nv-tab-ico">
+                <Icon size={24} strokeWidth={on ? 2.1 : 1.75} />
+                {!!b && <span className="nv-badge">{b > 99 ? '99+' : b}</span>}
+              </span>
+              <span className="nv-tab-label">{label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <button
+        ref={addRef}
+        className="nv-tab-add glass"
+        aria-label="Nuovo movimento"
+        onTouchStart={startLong} onTouchMove={endLong} onTouchEnd={endLong} onTouchCancel={endLong}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={() => { if (longFired.current) { longFired.current = false; return; } haptic('light'); openNewTransaction('expense'); }}
+      >
+        <Plus size={26} strokeWidth={2.2} />
+      </button>
+    </nav>
+  );
+}
+

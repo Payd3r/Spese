@@ -60,6 +60,11 @@ export interface Transaction {
   categoryIcon?: string;
   categoryColor?: string;
   categoryExcludeFromTotals?: boolean;
+  // AI / enrichment (list endpoint)
+  tags?: string[];
+  reviewStatus?: string | null;
+  aiStatus?: string | null;
+  rawDescription?: string | null;
 }
 
 // Transfer types

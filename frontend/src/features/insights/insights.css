@@ -1,0 +1,15 @@
+.ins-body { display: flex; flex-direction: column; }
+.ins-pad { padding: 0 var(--page-x); }
+.ins-seg { padding: 4px var(--page-x) 12px; }
+.ins-nav { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--page-x) 12px; }
+.ins-nav-label { flex: 1; text-align: center; }
+.ins-kpis { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.ins-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ins-chart-title { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 4px; }
+.ins-card { margin: 0 var(--page-x) 24px; }
+.ins-center { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ins-sub { display: inline-flex; gap: 8px; align-items: center; }
+.ins-hm .ui-heatmap { grid-auto-columns: 26px; justify-content: start; gap: 4px; }
+.ins-hm[data-kind='quarter'] .ui-heatmap { grid-auto-columns: 20px; gap: 3px; }
+.ins-hm[data-kind='year'] .ui-heatmap { grid-auto-columns: 1fr; gap: 2px; }
+.ins-row-gap > * + * { margin-top: 12px; }

@@ -36,16 +36,28 @@ export default {
           foreground: "hsl(var(--success-foreground))",
         },
         warning: {
-          DEFAULT: "hsl(var(--warning))",
+          DEFAULT: "var(--warning)",
           foreground: "hsl(var(--warning-foreground))",
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
           foreground: "hsl(var(--muted-foreground))",
         },
-        accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
+        // --- iOS design system (styles/tokens.css) ---
+        bg: "var(--bg)",
+        "bg-grouped": "var(--bg-grouped)",
+        surface: { DEFAULT: "var(--surface)", 2: "var(--surface-2)", 3: "var(--surface-3)" },
+        label: { DEFAULT: "var(--label)", 2: "var(--label-2)", 3: "var(--label-3)", 4: "var(--label-4)" },
+        separator: "var(--separator)",
+        fill: { DEFAULT: "var(--fill)", 2: "var(--fill-2)", 3: "var(--fill-3)" },
+        accent: { DEFAULT: "var(--accent)", soft: "var(--accent-soft)" },
+        positive: "var(--positive)",
+        negative: "var(--negative)",
+        glass: "var(--glass-bg)",
+        cat: {
+          red: "var(--c-red)", orange: "var(--c-orange)", yellow: "var(--c-yellow)", green: "var(--c-green)", mint: "var(--c-mint)",
+          teal: "var(--c-teal)", cyan: "var(--c-cyan)", blue: "var(--c-blue)", indigo: "var(--c-indigo)", purple: "var(--c-purple)",
+          pink: "var(--c-pink)", brown: "var(--c-brown)", gray: "var(--c-gray)",
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",
@@ -63,10 +75,12 @@ export default {
           "5": "hsl(var(--chart-5))",
         },
       },
+      transitionTimingFunction: { spring: "var(--ease-spring)", out: "var(--ease-out)" },
       backdropBlur: {
         xs: '2px',
       },
       borderRadius: {
+        xs: "var(--r-xs)", ios: "var(--r-md)", card: "var(--r-lg)", sheet: "var(--r-sheet)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",

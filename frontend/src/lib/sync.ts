@@ -79,11 +79,16 @@ async function syncPendingTransactions(): Promise<{ synced: number; failed: numb
           type: transaction.type,
           title: transaction.title,
           note: transaction.note,
-          transactionDate: transaction.transactionDate
+          transactionDate: transaction.transactionDate,
+          clientRequestId: transaction.clientRequestId || transaction.tempId
         });
 
         // Remove from pending
         await db.pendingTransactions.delete(transaction.tempId);
+
+        if (transaction.tagIds?.length && response.data?.id) {
+          try { await api.ai.bulkTags([response.data.id], transaction.tagIds, []); } catch { /* tags are best effort */ }
+        }
 
         // Cache the created transaction
         if (response.data) {
@@ -199,8 +204,8 @@ async function syncPendingTransfers(): Promise<{ synced: number; failed: number;
   for (const transfer of pending) {
     try {
       await retryWithBackoff(async () => {
-        const fromReqId = uuidv4();
-        const toReqId = uuidv4();
+        const fromReqId = transfer.fromRequestId || uuidv4();
+        const toReqId = transfer.toRequestId || uuidv4();
 
         const fromAccount = await db.cachedAccounts.get(transfer.fromAccountId);
         const toAccount = await db.cachedAccounts.get(transfer.toAccountId);
@@ -226,8 +231,8 @@ async function syncPendingTransfers(): Promise<{ synced: number; failed: number;
         await api.transactions.create({
           accountId: transfer.toAccountId,
           categoryId: incomeCategoryId,
-          amount: transfer.amount,
-          currency: transfer.currency || fromAccount?.currency,
+          amount: transfer.toAmount ?? transfer.amount,
+          currency: transfer.toAmount != null ? (transfer.toCurrency || toAccount?.currency) : (transfer.currency || fromAccount?.currency),
           type: 'income',
           title: transfer.note || `Trasferimento da ${fromAccount?.name || 'conto'}`,
           transactionDate: transfer.transferDate,

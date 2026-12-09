@@ -19,6 +19,10 @@ export interface PendingTransaction {
   categoryExcludeFromTotals?: boolean;
   accountName?: string;
   accountCurrency?: string;
+  /** idempotency key reused on every retry (moves feature) */
+  clientRequestId?: string;
+  /** tag ids to apply once the transaction exists server-side */
+  tagIds?: number[];
 }
 
 export interface PendingUpdate {
@@ -48,6 +52,11 @@ export interface PendingTransfer {
   createdAt: string;
   transferExpenseCategoryId?: number;
   transferIncomeCategoryId?: number;
+  /** explicit amount credited on the destination account (different currency) */
+  toAmount?: number;
+  toCurrency?: string;
+  fromRequestId?: string;
+  toRequestId?: string;
 }
 
 export type LoanOperationType = 'create' | 'repayment' | 'close' | 'delete';

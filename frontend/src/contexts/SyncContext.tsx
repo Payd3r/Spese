@@ -4,7 +4,7 @@ import { usePendingSync } from '@/hooks/usePendingSync';
 import { syncData, SyncResult } from '@/lib/sync';
 import { refreshCacheAfterSync, preloadCache } from '@/lib/cacheManager';
 import { isServerReachable, isFullyOnline, checkServerHealth } from '@/lib/api';
-import { toast } from 'sonner';
+import { toast } from '@/native/toast';
 
 interface SyncContextType {
   isOnline: boolean;

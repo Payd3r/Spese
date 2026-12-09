@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { startAuthentication, startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import { api } from '../lib/api';
 import {
@@ -9,7 +9,7 @@ import {
   getCachedUser,
   setCachedUser,
 } from '../lib/authStorage';
-import { toast } from 'sonner';
+import { toast } from '@/native/toast';
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -18,6 +18,9 @@ interface AuthContextType {
   isLoaded: boolean;
   hasPasskey: boolean;
   email: string;
+  hasPassword: boolean;
+  sessionExpired: boolean;
+  loginWithPassword: (username: string, password: string) => Promise<void>;
   loginWithPasskey: () => Promise<void>;
   registerPasskey: () => Promise<void>;
   logout: () => Promise<void>;
@@ -32,13 +35,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!!getAuthToken());
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const [hasPasskey, setHasPasskey] = useState<boolean>(false);
+  const authedRef = useRef(false);
+  const [hasPassword, setHasPassword] = useState<boolean>(true);
+  const [sessionExpired, setSessionExpired] = useState<boolean>(false);
   const [email, setEmail] = useState<string>('andreamauri2013');
+
+  authedRef.current = isAuthenticated;
 
   const checkStatus = useCallback(async () => {
     try {
       const res = await api.auth.getStatus();
       if (res.data) {
         setHasPasskey(!!res.data.hasPasskey);
+        if (typeof res.data.hasPassword === 'boolean') setHasPassword(res.data.hasPassword);
         if (res.data.email) setEmail(res.data.email);
       }
     } catch (err) {
@@ -84,6 +93,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     initAuth();
   }, [checkStatus]);
 
+  useEffect(() => {
+    const onUnauthorized = () => {
+      if (authedRef.current) setSessionExpired(true);
+      removeAuthToken();
+      setTokenState(null);
+      setUser(null);
+      setIsAuthenticated(false);
+    };
+    window.addEventListener('auth:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
+  }, []);
+
   const registerPasskey = async () => {
     if (!browserSupportsWebAuthn()) {
       toast.error('Il tuo dispositivo o browser non supporta le Passkey.');
@@ -111,6 +132,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       toast.error(msg);
       throw err;
     }
+  };
+
+  const loginWithPassword = async (username: string, password: string) => {
+    const res = await api.auth.login(username, password);
+    const { token: newToken, user: newUser } = res.data;
+    setAuthToken(newToken);
+    setCachedUser(newUser);
+    setTokenState(newToken);
+    setUser(newUser);
+    setSessionExpired(false);
+    setIsAuthenticated(true);
   };
 
   const loginWithPasskey = async () => {
@@ -164,6 +196,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoaded,
         hasPasskey,
         email,
+        hasPassword,
+        sessionExpired,
+        loginWithPassword,
         loginWithPasskey,
         registerPasskey,
         logout,

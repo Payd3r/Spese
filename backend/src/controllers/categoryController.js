@@ -59,7 +59,7 @@ export const getCategories = async (req, res, next) => {
 export const createCategory = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { name, icon, color, type } = req.body;
+    const { name, icon, color, type, excludeFromTotals } = req.body;
     
     if (!name || !type) {
       throw new ValidationError('Nome e tipo sono obbligatori');
@@ -70,10 +70,10 @@ export const createCategory = async (req, res, next) => {
     }
     
     const result = await pool.query(
-      `INSERT INTO categories (user_id, name, icon, color, type, is_system)
-       VALUES ($1, $2, $3, $4, $5, false)
+      `INSERT INTO categories (user_id, name, icon, color, type, is_system, exclude_from_totals)
+       VALUES ($1, $2, $3, $4, $5, false, $6)
        RETURNING id, name, icon, color, type, is_system, exclude_from_totals, created_at`,
-      [userId, name, icon || null, color || null, type]
+      [userId, name, icon || null, color || null, type, !!excludeFromTotals]
     );
     
     const category = result.rows[0];
@@ -98,7 +98,7 @@ export const updateCategory = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const categoryId = parseInt(req.params.id);
-    const { name, icon, color } = req.body;
+    const { name, icon, color, excludeFromTotals } = req.body;
     
     // Check if category exists and belongs to user (cannot update system categories)
     const checkResult = await pool.query(
@@ -118,10 +118,11 @@ export const updateCategory = async (req, res, next) => {
       `UPDATE categories 
        SET name = COALESCE($1, name),
            icon = COALESCE($2, icon),
-           color = COALESCE($3, color)
+           color = COALESCE($3, color),
+           exclude_from_totals = COALESCE($6, exclude_from_totals)
        WHERE id = $4 AND user_id = $5
        RETURNING id, name, icon, color, type, is_system, exclude_from_totals, created_at`,
-      [name || null, icon || null, color || null, categoryId, userId]
+      [name || null, icon || null, color || null, categoryId, userId, typeof excludeFromTotals === 'boolean' ? excludeFromTotals : null]
     );
     
     const category = result.rows[0];

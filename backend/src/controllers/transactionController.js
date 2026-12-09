@@ -200,7 +200,10 @@ export const getTransaction = async (req, res, next) => {
        c.name as category_name,
        c.icon as category_icon,
        c.color as category_color,
-       c.exclude_from_totals as category_exclude_from_totals
+       c.exclude_from_totals as category_exclude_from_totals,
+        t.raw_description, t.ai_status, t.review_status,
+        COALESCE((SELECT json_agg(tg.name ORDER BY tg.name) FROM transaction_tags tt
+                  JOIN tags tg ON tg.id = tt.tag_id WHERE tt.transaction_id = t.id), '[]'::json) AS tags
       FROM transactions t
       JOIN accounts a ON t.account_id = a.id
       JOIN categories c ON t.category_id = c.id
@@ -232,7 +235,11 @@ export const getTransaction = async (req, res, next) => {
       note: t.note,
       transactionDate: t.transaction_date,
       createdAt: t.created_at,
-      updatedAt: t.updated_at
+      updatedAt: t.updated_at,
+      rawDescription: t.raw_description,
+      aiStatus: t.ai_status,
+      reviewStatus: t.review_status,
+      tags: t.tags
     });
   } catch (error) {
     next(error);

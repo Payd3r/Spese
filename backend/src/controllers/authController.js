@@ -5,6 +5,7 @@ import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
+import { hasPasswordSet } from '../services/passwordAuth.js';
 import pool from '../config/database.js';
 import { ValidationError } from '../middleware/errorHandler.js';
 
@@ -29,6 +30,27 @@ const getOrigins = (req) => {
   origins.add('http://localhost:8080');
   origins.add('https://spese.andrea-mauri.duckdns.org');
   return Array.from(origins);
+};
+
+// Creates a 1-year session row and returns the login response payload
+// (shared by passkey and password login). Multi-device: other sessions are kept.
+export const issueSession = async (user) => {
+  const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: `${SESSION_EXPIRY_DAYS}d` });
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + SESSION_EXPIRY_DAYS);
+  await pool.query(
+    'INSERT INTO sessions (user_id, token, expires_at) VALUES ($1, $2, $3)',
+    [user.id, token, expiresAt]
+  );
+  return {
+    token,
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      defaultCurrency: user.default_currency,
+    },
+  };
 };
 
 export const getSingleUser = async (clientOrPool = pool) => {
@@ -69,8 +91,10 @@ export const getPasskeyStatus = async (req, res, next) => {
       [user.id]
     );
     const count = parseInt(result.rows[0].count, 10);
+    const pw = await pool.query('SELECT password_hash FROM users WHERE id = $1', [user.id]);
     res.json({
       hasPasskey: count > 0,
+      hasPassword: hasPasswordSet(pw.rows[0]?.password_hash),
       email: user.email,
     });
   } catch (error) {
@@ -182,25 +206,7 @@ export const verifyPasskeyRegistration = async (req, res, next) => {
       ]
     );
 
-    // Create session for 1 year (multi-device: do not revoke other sessions)
-    const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: `${SESSION_EXPIRY_DAYS}d` });
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + SESSION_EXPIRY_DAYS);
-
-    await pool.query(
-      'INSERT INTO sessions (user_id, token, expires_at) VALUES ($1, $2, $3)',
-      [user.id, token, expiresAt]
-    );
-
-    res.json({
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        defaultCurrency: user.default_currency,
-      },
-    });
+    res.json(await issueSession(user));
   } catch (error) {
     next(error);
   }
@@ -306,25 +312,7 @@ export const verifyPasskeyLogin = async (req, res, next) => {
       dbAuth.credential_id,
     ]);
 
-    // Create session for 1 year (multi-device: do not revoke other sessions)
-    const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: `${SESSION_EXPIRY_DAYS}d` });
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + SESSION_EXPIRY_DAYS);
-
-    await pool.query(
-      'INSERT INTO sessions (user_id, token, expires_at) VALUES ($1, $2, $3)',
-      [user.id, token, expiresAt]
-    );
-
-    res.json({
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        defaultCurrency: user.default_currency,
-      },
-    });
+    res.json(await issueSession(user));
   } catch (error) {
     next(error);
   }

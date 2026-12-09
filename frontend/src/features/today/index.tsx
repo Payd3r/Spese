@@ -1,0 +1,303 @@
+import { useState } from 'react';
+import { SyncIndicator, useNav, useOnline, useLongPressMenu, confirmDestructive, copyText, toast, haptic } from '@/app';
+import type { ActionItem } from '@/native/overlays';
+import {
+  Page, NavBar, Section, Row, Card, Segmented, Money, Delta, Sparkline, Ring, IconTile, Icon, Banner, Button,
+  EmptyState, InlineError, Skeleton, SkeletonRows, ProgressBar, formatMoney, formatPercent, formatDayRelative, formatDate, categoryToken,
+} from '@/ui';
+import { api } from '@/lib/api';
+import {
+  type Period, type TodayTx, aggregateCategories, useAccounts, useActiveLoans, useDashboard, useForecast, useInvalidateMoney,
+  useLiquidity, useLiquidityHistory, useMonthTx, usePace, useRecent, useRefreshAll, useReviewCount,
+} from './data';
+import './today.css';
+
+const PERIODS: Array<{ value: Period; label: string }> = [
+  { value: 'day', label: 'Giorno' }, { value: 'week', label: 'Sett.' }, { value: 'month', label: 'Mese' }, { value: 'year', label: 'Anno' },
+];
+const PERIOD_TITLE: Record<Period, string> = { day: 'Oggi', week: 'Ultimi 7 giorni', month: 'Questo mese', year: "Quest'anno" };
+const PACE_TONE = { green: 'positive', yellow: 'warning', red: 'negative', unknown: 'accent' } as const;
+
+const todayLabel = () => {
+  const s = formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+function SectionLink({ label, onClick }: { label: string; onClick: () => void }) {
+  return <button type="button" className="t-subhead td-section-link pressable" onClick={onClick}>{label}</button>;
+}
+
+/* ---------- Hero ---------- */
+function Hero() {
+  const nav = useNav();
+  const liq = useLiquidity();
+  const hist = useLiquidityHistory();
+  const accounts = useAccounts();
+  const fallback = accounts.data?.filter(a => a.kind !== 'investment').reduce((s, a) => s + a.balance, 0);
+  const value = liq.data?.liquidity ?? fallback;
+  const cur = liq.data?.currency ?? 'EUR';
+  if (value == null) return liq.isError && accounts.isError ? null : <div className="td-hero"><Skeleton height={150} radius={20} /></div>;
+  const series = (hist.data ?? []).map(p => p.liquidity);
+  const delta = series.length > 1 ? series[series.length - 1] - series[0] : null;
+  return (
+    <Card className="td-hero" onClick={() => nav.push('/wealth')} aria-label={`Liquidità ${formatMoney(value, { currency: cur })}. Apri patrimonio`}>
+      <div className="td-hero-top">
+        <span className="t-subhead t-label-2">Liquidità</span>
+        <Money value={value} currency={cur} hero />
+        {delta != null && (
+          <span className="td-hero-delta">
+            <Delta value={delta} mode="money" currency={cur} />
+            <span className="t-footnote t-label-2">ultimi 30 giorni</span>
+          </span>
+        )}
+      </div>
+      {series.length > 1 && <div className="td-hero-spark"><Sparkline values={series} height={56} aria-label="Andamento liquidità, ultimi 30 giorni" /></div>}
+    </Card>
+  );
+}
+
+/* ---------- Questo mese ---------- */
+function MonthBlock({ period, onPeriod }: { period: Period; onPeriod: (p: Period) => void }) {
+  const dash = useDashboard(period);
+  const pace = usePace();
+  const forecast = useForecast();
+  const p = dash.data?.period;
+  const cur = dash.data?.currency ?? 'EUR';
+  const pc = pace.data;
+  return (
+    <>
+      <div className="td-seg"><Segmented aria-label="Periodo" value={period} onChange={v => { haptic('selection'); onPeriod(v); }} options={PERIODS} /></div>
+      <Section title={PERIOD_TITLE[period]} list={false} footer={period === 'month' ? 'Ultimi 28 giorni' : undefined}>
+        <Card className="td-month" aria-busy={dash.isLoading}>
+          {!p ? (dash.isError ? <InlineError>Impossibile caricare le statistiche.</InlineError> : <Skeleton height={64} />) : (
+            <div className="td-month-grid">
+              <div className="td-stat"><span className="t-caption t-label-2">Spese</span><Money className="t-callout td-num" value={p.totalExpense} currency={cur} sign="never" trim /></div>
+              <div className="td-stat"><span className="t-caption t-label-2">Entrate</span><Money className="t-callout td-num" value={p.totalIncome} currency={cur} sign="never" trim /></div>
+              <div className="td-stat"><span className="t-caption t-label-2">Netto</span><Money className="t-callout td-num" value={p.netIncome} currency={cur} sign="always" colored trim /></div>
+            </div>
+          )}
+          {period === 'month' && pc && pc.ratio != null && (
+            <div className="td-pace">
+              <Ring value={pc.ratio} size={52} stroke={6} tone={PACE_TONE[pc.status]} aria-label={`Ritmo di spesa ${formatPercent(pc.ratio)} della media`}>
+                <span className="t-caption2 tabular">{formatPercent(pc.ratio)}</span>
+              </Ring>
+              <div className="td-pace-txt">
+                <span className="t-subhead">{pc.ratio <= 1 ? 'In linea con la tua media' : 'Sopra la tua media'}</span>
+                <span className="t-footnote t-label-2">Al giorno {pc.day}: {formatMoney(pc.current, { currency: pc.currency, trim: true })} contro {formatMoney(pc.average, { currency: pc.currency, trim: true })} di media</span>
+              </div>
+            </div>
+          )}
+          {period === 'month' && forecast.data && (
+            <div className="td-pace">
+              <IconTile icon="TrendingUp" color="blue" size={36} soft circle />
+              <div className="td-pace-txt">
+                <span className="t-subhead">Previsione fine mese</span>
+                <span className="t-footnote t-label-2">
+                  {formatMoney(forecast.data.projected, { currency: forecast.data.currency, trim: true })} di liquidità
+                  {forecast.data.remainingRecurring > 0 && <> dopo {formatMoney(forecast.data.remainingRecurring, { currency: forecast.data.currency, trim: true })} di spese ricorrenti</>}
+                </span>
+              </div>
+            </div>
+          )}
+        </Card>
+      </Section>
+    </>
+  );
+}
+
+/* ---------- Da rivedere ---------- */
+function ReviewCard() {
+  const nav = useNav();
+  const { data: n } = useReviewCount();
+  if (!n || n <= 0) return null;
+  return (
+    <Card className="td-review" onClick={() => nav.push('/moves/review')}>
+      <IconTile icon="Sparkles" color="orange" size={36} circle />
+      <span className="td-review-txt">
+        <span className="t-headline">{n === 1 ? '1 movimento da rivedere' : `${n} movimenti da rivedere`}</span>
+        <span className="t-footnote t-label-2">Conferma categorie e tag suggeriti</span>
+      </span>
+      <Icon name="ChevronRight" size={18} strokeWidth={2.5} className="t-label-3" />
+    </Card>
+  );
+}
+
+/* ---------- In arrivo ---------- */
+function Upcoming() {
+  const nav = useNav();
+  const { data } = useForecast();
+  const items = data?.upcoming ?? [];
+  if (!items.length) return null;
+  const today = new Date().getDate();
+  const sorted = [...items].sort((a, b) => a.day - b.day).slice(0, 4);
+  return (
+    <Section title="In arrivo" action={<SectionLink label="Gestisci" onClick={() => nav.push('/more/recurring')} />}>
+      {sorted.map(r => {
+        const d = r.day - today;
+        return <Row key={r.id} leading={<IconTile icon="Repeat" color="indigo" />} title={r.title}
+          subtitle={d === 1 ? 'Domani' : `Tra ${d} giorni`}
+          value={<Money value={-r.amount} currency={data?.currency} />} onClick={() => nav.push('/more/recurring')} />;
+      })}
+    </Section>
+  );
+}
+
+/* ---------- Conti ---------- */
+function Accounts() {
+  const nav = useNav();
+  const { data, isLoading, isError } = useAccounts();
+  if (isLoading) return <div className="td-accounts" aria-busy="true">{[0, 1, 2].map(i => <Skeleton key={i} width={156} height={96} radius={20} className="td-acc" />)}</div>;
+  if (isError || !data?.length) return null;
+  return (
+    <section aria-label="Conti">
+      <div className="ui-section-head" style={{ margin: '0 var(--page-x)' }}>
+        <h2 className="t-footnote ui-section-title">Conti</h2>
+        <SectionLink label="Tutti" onClick={() => nav.push('/more/accounts')} />
+      </div>
+      <div className="td-accounts">
+        {data.map(a => (
+          <Card key={a.id} className="td-acc" onClick={() => nav.push('/more/accounts')} aria-label={`${a.name}, ${formatMoney(a.balance, { currency: a.currency })}`}>
+            <IconTile icon={a.icon || 'Wallet'} color={a.kind === 'investment' ? 'purple' : 'blue'} seed={a.name} />
+            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <span className="t-footnote t-label-2 td-acc-name">{a.name}</span>
+              <Money className="t-headline" value={a.balance} currency={a.currency} trim />
+            </span>
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Movimenti ---------- */
+function TxRow({ t }: { t: TodayTx }) {
+  const nav = useNav();
+  const invalidate = useInvalidateMoney();
+  const signed = t.type === 'income' ? t.amount : -t.amount;
+  const cur = t.accountCurrency ?? 'EUR';
+  const open = () => nav.push(`/moves/${t.id}`);
+  const lp = useLongPressMenu(() => {
+    const items: ActionItem[] = [
+      { label: 'Apri', icon: <Icon name="ChevronRight" size={18} />, onSelect: open },
+      { label: 'Copia importo', icon: <Icon name="Copy" size={18} />, onSelect: () => copyText(formatMoney(t.amount, { currency: cur, sign: 'never' }), 'Importo copiato') },
+      { label: 'Copia titolo', icon: <Icon name="Copy" size={18} />, onSelect: () => copyText(t.title, 'Titolo copiato') },
+    ];
+    if (t.reviewStatus === 'pending_review') items.push({ label: 'Conferma', icon: <Icon name="Check" size={18} />, onSelect: async () => { await api.ai.confirm([t.id]); invalidate(); toast.success('Confermato'); } });
+    items.push({ label: 'Elimina', icon: <Icon name="Trash2" size={18} />, destructive: true, onSelect: async () => {
+      if (!(await confirmDestructive({ title: 'Eliminare il movimento?', message: t.title }))) return;
+      try { await api.transactions.delete(t.id); invalidate(); toast.success('Movimento eliminato'); } catch { toast.error('Eliminazione non riuscita'); }
+    } });
+    return items;
+  });
+  return (
+    <div {...lp}>
+      <Row leading={<IconTile icon={t.categoryIcon || 'Tag'} color={t.categoryColor} seed={t.categoryName} />}
+        title={t.title}
+        subtitle={<>{t.reviewStatus === 'pending_review' && <span className="td-dot" aria-label="Da rivedere" />}{[formatDayRelative(t.transactionDate), t.accountName, t.categoryName].filter(Boolean).join(' · ')}</>}
+        value={<Money value={signed} currency={cur} sign="auto" colored={t.type === 'income'} />} onClick={open} />
+    </div>
+  );
+}
+
+function Recent() {
+  const nav = useNav();
+  const { data, isLoading, isError, refetch } = useRecent();
+  return (
+    <Section title="Ultimi movimenti" list={false} action={<SectionLink label="Vedi tutti" onClick={() => nav.switchTab('moves')} />}>
+      {isLoading ? <SkeletonRows count={5} /> : isError ? (
+        <Card><InlineError>Impossibile caricare i movimenti.</InlineError><Button variant="plain" size="small" onClick={() => refetch()}>Riprova</Button></Card>
+      ) : !data?.length ? (
+        <Card className="td-empty"><EmptyState icon="Receipt" title="Nessun movimento" message="Tocca + per aggiungere il primo." /></Card>
+      ) : <div className="ui-list" role="list">{data.map(t => <TxRow key={t.id} t={t} />)}</div>}
+    </Section>
+  );
+}
+
+/* ---------- Categorie del mese ---------- */
+function Categories() {
+  const nav = useNav();
+  const { data, isLoading } = useMonthTx();
+  if (isLoading) return <Section title="Categorie del mese" list={false}><Skeleton height={140} radius={14} /></Section>;
+  const cats = aggregateCategories(data ?? []);
+  if (!cats.length) return null;
+  const top = cats.slice(0, 5);
+  const total = cats.reduce((s, c) => s + c.total, 0);
+  return (
+    <Section title="Categorie del mese" list={false} action={<SectionLink label="Analisi" onClick={() => nav.switchTab('insights')} />}>
+      <Card padded={false}>
+        {top.map(c => (
+          <div key={c.name} className="td-cat">
+            <div className="td-cat-head">
+              <IconTile icon={c.icon || 'Tag'} color={c.color} seed={c.name} size={29} />
+              <span className="t-body td-cat-name">{c.name}</span>
+              <Money className="t-body" value={c.total} sign="never" trim />
+            </div>
+            <ProgressBar value={total ? c.total / total : 0} tone={`var(--c-${tokenOf(c.color, c.name)})`} height={4} aria-label={`${c.name} ${formatPercent(total ? c.total / total : 0)}`} />
+          </div>
+        ))}
+      </Card>
+    </Section>
+  );
+}
+const tokenOf = categoryToken;
+
+/* ---------- Prestiti ---------- */
+function Loans() {
+  const nav = useNav();
+  const { data } = useActiveLoans();
+  const open = (data ?? []).map(l => ({ ...l, due: l.amount - (l.totalRepaid ?? 0) })).filter(l => l.due > 0.005);
+  if (!open.length) return null;
+  const total = open.reduce((s, l) => s + l.due, 0);
+  return (
+    <Section title="Prestiti aperti" action={<SectionLink label="Tutti" onClick={() => nav.push('/more/loans')} />} footer={`Totale da riavere ${formatMoney(total, { trim: true })}`}>
+      {open.slice(0, 3).map(l => (
+        <Row key={l.id} leading={<IconTile icon="HandCoins" color="teal" />} title={l.title} value={<Money value={l.due} currency={l.currency} />} onClick={() => nav.push('/more/loans')} />
+      ))}
+    </Section>
+  );
+}
+
+/* ---------- Screen ---------- */
+function Skeletons() {
+  return (
+    <div className="td-skel" aria-busy="true" aria-label="Caricamento">
+      <Skeleton height={150} radius={20} /><Skeleton height={36} radius={9} /><Skeleton height={140} radius={20} /><SkeletonRows count={4} />
+    </div>
+  );
+}
+
+export default function Today() {
+  const [period, setPeriod] = useState<Period>('month');
+  const online = useOnline();
+  const refresh = useRefreshAll();
+  const dash = useDashboard(period);
+  const accounts = useAccounts();
+  const failed = dash.isError && accounts.isError && !dash.data && !accounts.data;
+  const loading = dash.isLoading && accounts.isLoading;
+
+  return (
+    <Page onRefresh={async () => { await refresh(); }}>
+      <NavBar title="Oggi" subtitle={todayLabel()} trailing={<SyncIndicator />} />
+      <div className="td-root">
+        {!online && <Banner className="td-banner" tone="warning" title="Sei offline" message="Mostro gli ultimi dati salvati." icon="WifiOff" />}
+        {failed ? (
+          <div className="td-error">
+            <EmptyState icon="WifiOff" title="Impossibile caricare" message="Controlla la connessione e riprova."
+              action={<Button variant="tinted" size="medium" onClick={() => refresh()}>Riprova</Button>} />
+          </div>
+        ) : loading ? <Skeletons /> : (
+          <>
+            <Hero />
+            <MonthBlock period={period} onPeriod={setPeriod} />
+            <ReviewCard />
+            <Upcoming />
+            <Accounts />
+            <Recent />
+            <Categories />
+            <Loans />
+          </>
+        )}
+      </div>
+    </Page>
+  );
+}

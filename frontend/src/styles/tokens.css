@@ -1,0 +1,106 @@
+/* Design tokens — iOS 26 Liquid Glass. Names are a contract (docs/redesign/01).
+   Theme: <html data-theme="dark|light|auto">. Missing attr = dark. auto = prefers-color-scheme.
+   Accent: <html data-accent="blue|green|orange|purple|pink"> or inline --accent. */
+
+:root {
+  color-scheme: dark;
+  --theme-dark: 1;
+
+  /* surfaces */
+  --bg: light-dark(#F2F2F7, #000000);
+  --bg-grouped: light-dark(#F2F2F7, #000000);
+  --surface: light-dark(#FFFFFF, #1C1C1E);
+  --surface-2: light-dark(#F2F2F7, #2C2C2E);
+  --surface-3: light-dark(#E5E5EA, #3A3A3C);
+
+  /* labels */
+  --label: light-dark(#000000, #FFFFFF);
+  --label-2: light-dark(rgba(60,60,67,.60), rgba(235,235,245,.60));
+  --label-3: light-dark(rgba(60,60,67,.30), rgba(235,235,245,.30));
+  --label-4: light-dark(rgba(60,60,67,.18), rgba(235,235,245,.18));
+  --separator: light-dark(rgba(60,60,67,.29), rgba(84,84,88,.65));
+  --fill: light-dark(rgba(120,120,128,.20), rgba(120,120,128,.36));
+  --fill-2: light-dark(rgba(120,120,128,.16), rgba(120,120,128,.32));
+  --fill-3: light-dark(rgba(118,118,128,.12), rgba(118,118,128,.24));
+
+  /* accent presets (per-theme) */
+  --accent-blue: light-dark(#007AFF, #0A84FF);
+  --accent-green: light-dark(#34C759, #30D158);
+  --accent-orange: light-dark(#FF9500, #FF9F0A);
+  --accent-purple: light-dark(#AF52DE, #BF5AF2);
+  --accent-pink: light-dark(#FF2D55, #FF375F);
+  --accent: var(--accent-blue);
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --on-accent: #FFFFFF;
+
+  --positive: light-dark(#34C759, #30D158);
+  --negative: light-dark(#FF3B30, #FF453A);
+  --warning: light-dark(#FF9500, #FF9F0A);
+
+  /* category palette (iOS system colors) */
+  --c-red: light-dark(#FF3B30, #FF453A);
+  --c-orange: light-dark(#FF9500, #FF9F0A);
+  --c-yellow: light-dark(#FFCC00, #FFD60A);
+  --c-green: light-dark(#34C759, #30D158);
+  --c-mint: light-dark(#00C7BE, #63E6E2);
+  --c-teal: light-dark(#30B0C7, #40C8E0);
+  --c-cyan: light-dark(#32ADE6, #64D2FF);
+  --c-blue: light-dark(#007AFF, #0A84FF);
+  --c-indigo: light-dark(#5856D6, #5E5CE6);
+  --c-purple: light-dark(#AF52DE, #BF5AF2);
+  --c-pink: light-dark(#FF2D55, #FF375F);
+  --c-brown: light-dark(#A2845E, #AC8E68);
+  --c-gray: light-dark(#8E8E93, #98989D);
+
+  /* glass */
+  --glass-bg: light-dark(rgba(255,255,255,.66), rgba(28,28,30,.62));
+  --glass-blur: saturate(180%) blur(24px);
+  --glass-border: light-dark(rgba(0,0,0,.06), rgba(255,255,255,.10));
+  --glass-highlight: inset 0 .5px 0 light-dark(rgba(255,255,255,.7), rgba(255,255,255,.14));
+  --scrim: rgba(0,0,0,.4);
+
+  /* layout */
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --vv-h: 100dvh;
+  --kb-h: 0px;
+  --tabbar-h: calc(49px + var(--sab));
+  --navbar-h: calc(44px + var(--sat));
+  --page-x: 16px;
+
+  /* radii */
+  --r-xs: 8px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 26px; --r-sheet: 38px; --r-pill: 999px;
+  /* spacing 4pt */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px;
+
+  /* motion */
+  --ease-spring: cubic-bezier(.32,.72,0,1);
+  --ease-out: cubic-bezier(.22,1,.36,1);
+  --dur-1: 150ms; --dur-2: 250ms; --dur-3: 400ms;
+
+  /* z-index */
+  --z-page: 0; --z-nav: 10; --z-tabbar: 20; --z-sheet: 40; --z-menu: 50; --z-toast: 60; --z-alert: 70;
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="auto"] { color-scheme: light dark; }
+
+:root[data-accent="blue"] { --accent: var(--accent-blue); }
+:root[data-accent="green"] { --accent: var(--accent-green); }
+:root[data-accent="orange"] { --accent: var(--accent-orange); }
+:root[data-accent="purple"] { --accent: var(--accent-purple); }
+:root[data-accent="pink"] { --accent: var(--accent-pink); }
+
+@supports not (backdrop-filter: blur(1px)) and (not (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass-bg: light-dark(rgba(250,250,252,.96), rgba(28,28,30,.96)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 1ms; --dur-2: 1ms; --dur-3: 1ms; }
+}

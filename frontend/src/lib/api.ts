@@ -34,9 +34,8 @@ apiClient.interceptors.response.use(
   (error: AxiosError) => {
     if (error.response?.status === 401) {
       removeAuthToken();
-      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth')) {
-        window.location.href = '/auth';
-      }
+      // handled by AuthContext (shows the login screen in place, no reload)
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('auth:unauthorized'));
     }
     
     if (isNetworkError(error)) {
@@ -54,6 +53,9 @@ export const api = {
     verifyRegister: (body: any) => apiClient.post('/auth/passkey/register-verify', body),
     getLoginOptions: () => apiClient.get('/auth/passkey/login-options'),
     verifyLogin: (body: any) => apiClient.post('/auth/passkey/login-verify', body),
+    login: (username: string, password: string) => apiClient.post('/auth/login', { username, password }),
+    setPassword: (newPassword: string, currentPassword?: string) =>
+      apiClient.put('/auth/password', { newPassword, ...(currentPassword ? { currentPassword } : {}) }),
     logout: () => apiClient.post('/auth/logout'),
     me: () => apiClient.get('/auth/me'),
     updateProfile: (data: { name?: string; defaultCurrency?: string }) =>
@@ -71,8 +73,8 @@ export const api = {
   
   categories: {
     getAll: (type?: 'income' | 'expense') => apiClient.get('/categories', { params: { type } }),
-    create: (data: { name: string; icon?: string; color?: string; type: 'income' | 'expense' }) => apiClient.post('/categories', data),
-    update: (id: number, data: { name?: string; icon?: string; color?: string }) => apiClient.put(`/categories/${id}`, data),
+    create: (data: { name: string; icon?: string; color?: string; type: 'income' | 'expense'; excludeFromTotals?: boolean }) => apiClient.post('/categories', data),
+    update: (id: number, data: { name?: string; icon?: string; color?: string; excludeFromTotals?: boolean }) => apiClient.put(`/categories/${id}`, data),
     delete: (id: number) => apiClient.delete(`/categories/${id}`),
   },
   
@@ -214,7 +216,7 @@ export const api = {
 
   analytics: {
     savingsRate: () => apiClient.get('/analytics/savings-rate'),
-    fees: () => apiClient.get('/analytics/fees'),
+    fees: (year?: number) => apiClient.get('/analytics/fees', { params: year ? { year } : undefined }),
     monthForecast: () => apiClient.get('/analytics/month-forecast'),
     spendingPace: () => apiClient.get('/analytics/spending-pace'),
     recurring: () => apiClient.get('/analytics/recurring'),
