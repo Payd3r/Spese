@@ -4,14 +4,13 @@ import { nav, SyncIndicator } from '@/app';
 import { useOnline } from '@/native';
 import {
   BarChart, Button, Card, Delta, DonutChart, EmptyState, Heatmap, IconButton, IconTile, Money, NavBar, Page, ProgressBar,
-  Ring, Row, Section, Segmented, Skeleton, categoryToken, formatMoney, formatPercent, toISODate,
+  Ring, Row, Section, Segmented, Skeleton, categoryToken, formatMoney, formatNumber, formatPercent, toISODate,
 } from '@/ui';
+import { MetricInfo } from '@/features/metrics/MetricInfo';
+import { paceCopy, pctChange, rangeLabel } from '@/features/metrics/calc';
 import './insights.css';
-import {
-  between, categoryRows, counted, dayHeatmap, monthBuckets, periodRange, topMerchants, topTags, totalsOf,
-  type PeriodKind,
-} from './model';
-import { useForecast, useFees, usePace, useRecurring, useTransactions } from './queries';
+import { barsStart, categoryRows, dayHeatmap, monthBuckets, periodRange, type PeriodKind } from './model';
+import { useForecast, useFees, usePace, useRecurring, useSummary } from './queries';
 import { CardSkeleton, CategoryRow, OfflineNote, SectionError, Section2 } from './parts';
 
 const KIND_OPTIONS = [
@@ -20,8 +19,6 @@ const KIND_OPTIONS = [
   { value: 'year' as const, label: 'Anno' },
 ];
 
-const PACE_TONE = { green: 'positive', yellow: 'warning', red: 'negative', unknown: 'accent' } as const;
-const PACE_TEXT = { green: 'In linea', yellow: 'Poco sopra la media', red: 'Sopra la media', unknown: 'Dati insufficienti' } as const;
 
 export default function Insights() {
   const qc = useQueryClient();
@@ -31,13 +28,11 @@ export default function Insights() {
 
   const range = useMemo(() => periodRange(kind, offset), [kind, offset]);
   const prev = useMemo(() => periodRange(kind, offset - 1), [kind, offset]);
-  // One fetch covers current period, previous period and the monthly bars.
-  const fetchStart = useMemo(() => {
-    const barsStart = kind === 'month' ? new Date(range.start.getFullYear(), range.start.getMonth() - 5, 1) : range.start;
-    return toISODate(prev.start < barsStart ? prev.start : barsStart);
-  }, [kind, range, prev]);
-
-  const tx = useTransactions(fetchStart, range.endStr);
+  // Fonte unica: /analytics/summary (valuta base, esclusioni standard, ultimo giorno incluso). Il periodo precedente è una seconda chiamata.
+  const barsFrom = useMemo(() => toISODate(barsStart(kind, range)), [kind, range]);
+  const cur = useSummary(range.startStr, range.endStr, barsFrom);
+  const prevQ = useSummary(prev.startStr, prev.endStr);
+  const tx = cur;
   const forecast = useForecast(offset === 0);
   const pace = usePace(offset === 0);
   const fees = useFees(range.start.getFullYear());
@@ -46,23 +41,23 @@ export default function Insights() {
   const refresh = () => qc.refetchQueries({ queryKey: ['insights'] });
 
   const data = useMemo(() => {
-    const all = (tx.data ?? []).filter(counted);
-    const cur = between(all, range.startStr, range.endStr);
-    const pre = between(all, prev.startStr, prev.endStr);
-    const exp = cur.filter((t) => t.type === 'expense');
+    const s = cur.data;
     return {
-      cur, totals: totalsOf(cur), prevTotals: totalsOf(pre),
-      cats: categoryRows(exp, pre.filter((t) => t.type === 'expense')),
-      buckets: monthBuckets(all, kind, range),
-      merchants: topMerchants(exp), tags: topTags(exp), heat: dayHeatmap(exp, range),
+      totals: s?.totals ?? { income: 0, expense: 0, net: 0, savingsRate: null },
+      prevTotals: prevQ.data?.totals ?? null,
+      cats: categoryRows(s?.categories ?? [], prevQ.data?.categories ?? []),
+      buckets: monthBuckets(s?.monthly ?? [], kind, range),
+      merchants: s?.merchants ?? [], tags: s?.tags ?? [], heat: dayHeatmap(s?.daily ?? [], range),
     };
-  }, [tx.data, range, prev, kind]);
+  }, [cur.data, prevQ.data, range, kind]);
 
   const changeKind = (k: PeriodKind) => { setKind(k); setOffset(0); };
   const loading = tx.isLoading;
   const failed = tx.isError && !tx.data;
-  const empty = !loading && !failed && data.cur.length === 0;
+  const empty = !loading && !failed && data.totals.income === 0 && data.totals.expense === 0;
   const { totals, prevTotals } = data;
+  const rate = totals.savingsRate, prevRate = prevTotals?.savingsRate ?? null;
+  const pts = rate != null && prevRate != null ? Math.round((rate - prevRate) * 100) : null;
 
   const slices = useMemo(() => {
     const top = data.cats.slice(0, 6);
@@ -86,7 +81,10 @@ export default function Insights() {
         </div>
         <div className="ins-nav">
           <IconButton icon="ChevronLeft" label="Periodo precedente" variant="plain" onClick={() => setOffset((o) => o - 1)} />
-          <span className="ins-nav-label t-headline" aria-live="polite">{range.label}</span>
+          <span className="ins-nav-label" aria-live="polite">
+            <span className="t-headline">{range.label}</span>
+            {offset === 0 && <span className="t-footnote t-label-2" style={{ display: 'block' }}>in corso · {kind === 'month' ? rangeLabel(range.start, new Date()) : 'fino a oggi'}</span>}
+          </span>
           <IconButton icon="ChevronRight" label="Periodo successivo" variant="plain" disabled={offset >= 0} onClick={() => setOffset((o) => Math.min(0, o + 1))} />
         </div>
 
@@ -103,7 +101,7 @@ export default function Insights() {
             action={offset < 0 ? <Button variant="tinted" size="medium" onClick={() => setOffset(0)}>Torna al periodo attuale</Button> : undefined} /></Card></div>
         ) : (
           <>
-            <Section2 title="Entrate e uscite">
+            <Section2 title="Entrate e uscite" action={<MetricInfo metric="periodTotals" />}>
               <Card>
                 <div className="ins-kpis">
                   <Kpi label="Entrate" value={totals.income} tone="t-positive" />
@@ -119,25 +117,24 @@ export default function Insights() {
               </Card>
             </Section2>
 
-            <Section2 title="Tasso di risparmio">
+            <Section2 title="Tasso di risparmio" action={<MetricInfo metric="savingsRate" />}>
               <Card>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                  <Ring value={totals.rate ?? 0} size={72} stroke={8} tone={(totals.rate ?? 0) >= 0.1 ? 'positive' : (totals.rate ?? 0) > 0 ? 'warning' : 'negative'} aria-label="Tasso di risparmio">
-                    <span className="t-footnote tabular">{totals.rate == null ? '–' : formatPercent(totals.rate, 0)}</span>
+                  <Ring value={rate ?? 0} size={72} stroke={8} tone={rate != null && rate < 0 ? 'negative' : 'accent'} aria-label="Tasso di risparmio">
+                    <span className="t-footnote tabular">{formatPercent(rate)}</span>
                   </Ring>
                   <div style={{ minWidth: 0 }}>
-                    <div className="t-headline">{totals.rate == null ? 'Nessuna entrata nel periodo' : totals.rate >= 0 ? `Risparmi il ${formatPercent(totals.rate, 0)} delle entrate` : 'Stai spendendo più di quanto entra'}</div>
-                    {prevTotals.rate != null && totals.rate != null && (
-                      <div className="t-footnote t-label-2" style={{ marginTop: 4 }}>
-                        Periodo precedente {formatPercent(prevTotals.rate, 0)} <Delta value={totals.rate - prevTotals.rate} />
-                      </div>
-                    )}
+                    <div className="t-headline">{rate == null ? 'Nessuna entrata nel periodo' : rate >= 0 ? `Risparmi il ${formatPercent(rate, 0)} delle entrate` : 'Stai spendendo più di quanto entra'}</div>
+                    <div className="t-footnote t-label-2" style={{ marginTop: 4 }}>
+                      (entrate − spese) ÷ entrate
+                      {pts != null && <> · periodo precedente {formatPercent(prevRate)} ({pts > 0 ? '+' : pts < 0 ? '−' : ''}{formatNumber(Math.abs(pts))} pt)</>}
+                    </div>
                   </div>
                 </div>
               </Card>
             </Section2>
 
-            <Section2 title="Categorie di spesa">
+            <Section2 title="Categorie di spesa" action={<MetricInfo metric="categories" />}>
               {data.cats.length === 0 ? <Card><EmptyState icon="PieChart" title="Nessuna spesa" message="Nel periodo non risultano uscite." /></Card> : (
                 <>
                   <Card style={{ marginBottom: 12 }}>
@@ -145,7 +142,7 @@ export default function Insights() {
                       <DonutChart slices={slices} size={176} thickness={22} legend={false}>
                         <span className="t-footnote t-label-2">Spesa</span>
                         <Money value={totals.expense} className="t-title3" />
-                        {prevTotals.expense > 0 && <Delta value={(totals.expense - prevTotals.expense) / prevTotals.expense} inverse />}
+                        {pctChange(totals.expense, prevTotals?.expense) != null && <Delta value={pctChange(totals.expense, prevTotals?.expense)!} inverse />}
                       </DonutChart>
                     </div>
                   </Card>
@@ -158,25 +155,30 @@ export default function Insights() {
             </Section2>
 
             {offset === 0 && (
-              <Section2 title="Ritmo di spesa">
-                {pace.isLoading ? <CardSkeleton h={64} /> : pace.data ? (
-                  <Card>
-                    <div className="t-headline">{PACE_TEXT[pace.data.status]}</div>
-                    <div className="t-footnote t-label-2" style={{ margin: '4px 0 10px' }}>
-                      Al giorno {pace.data.day}: {formatMoney(pace.data.current, { trim: true })}{pace.data.average > 0 && ` · media ${formatMoney(pace.data.average, { trim: true })}`}
-                    </div>
-                    <ProgressBar value={pace.data.average > 0 ? pace.data.current / pace.data.average : 0} tone={PACE_TONE[pace.data.status]} height={8} aria-label="Spesa rispetto alla media" />
-                  </Card>
-                ) : <SectionError offline={!online} onRetry={() => pace.refetch()} />}
+              <Section2 title="Ritmo di spesa" action={<MetricInfo metric="paceRing" />}>
+                {pace.isLoading ? <CardSkeleton h={64} /> : pace.data ? (() => {
+                  const pc = paceCopy(pace.data);
+                  return (
+                    <Card>
+                      <div className="t-headline">{pc.headline}{pace.data.ratio != null && <span className="t-label-2 tabular"> · {formatPercent(pace.data.ratio)} della media</span>}</div>
+                      <div className="t-footnote t-label-2" style={{ margin: '4px 0 10px' }}>
+                        {pace.data.average > 0
+                          ? <>Fino al giorno {pace.data.day}: {formatMoney(pace.data.current, { trim: true })} · media dei mesi precedenti alla stessa data {formatMoney(pace.data.average, { trim: true })}</>
+                          : pc.detail}
+                      </div>
+                      <ProgressBar value={pace.data.average > 0 ? pace.data.current / pace.data.average : 0} tone="accent" height={8} aria-label="Spesa rispetto alla media" />
+                    </Card>
+                  );
+                })() : <SectionError offline={!online} onRetry={() => pace.refetch()} />}
               </Section2>
             )}
 
             {offset === 0 && (
-              <Section2 title="Previsione fine mese">
+              <Section2 title="Previsione fine mese" action={<MetricInfo metric="forecast" />}>
                 {forecast.isLoading ? <CardSkeleton h={64} /> : forecast.data ? (
                   <Card>
                     <div className="t-footnote t-label-2">Liquidità stimata a fine mese</div>
-                    <Money value={forecast.data.projected} colored className="t-title1" />
+                    <Money value={forecast.data.projected} colored className="t-title1" currency={forecast.data.currency} />
                     <div className="t-footnote t-label-2" style={{ marginTop: 4 }}>
                       Oggi {formatMoney(forecast.data.liquidity, { trim: true })} − ricorrenti in arrivo {formatMoney(forecast.data.remainingRecurring, { trim: true })}
                     </div>

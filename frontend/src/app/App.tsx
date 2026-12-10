@@ -7,8 +7,10 @@ import { preloadCache, hasCacheData } from '@/lib/cacheManager';
 import { SheetHost } from '@/native/sheet/SheetHost';
 import { OverlayHost } from '@/native/overlays';
 import { ToastHost } from '@/native/ToastHost';
-import { KeyboardAccessory } from '@/native/KeyboardAccessory';
 import { AuthGate } from './AuthGate';
+import { ErrorBoundary, CrashScreen } from './ErrorBoundary';
+import { dismissAllSheets } from '@/native/sheet/store';
+import { toast } from '@/native/toast';
 import { NavHost } from './nav/NavHost';
 import { initNav, push } from './nav/store';
 import { TabBar } from './TabBar';
@@ -66,26 +68,43 @@ function Shell() {
   }, []);
 
   return (
+    <div id="nv-app-root" className="vv-box app-root">
+      <NavHost />
+      <TabBar />
+      <OfflineBanner />
+    </div>
+  );
+}
+
+function Root() {
+  const { isAuthenticated } = useAuth();
+  // sheets/overlays can render sync-aware content (SyncSheet): they must live inside SyncProvider when signed in
+  const hosts = (
+    <ErrorBoundary onError={() => { dismissAllSheets(); toast.error('Errore nella schermata'); }}>
+      <SheetHost />
+      <OverlayHost />
+    </ErrorBoundary>
+  );
+  return isAuthenticated ? (
     <SyncProvider>
-      <div id="nv-app-root" className="vv-box app-root">
-        <NavHost />
-        <TabBar />
-        <OfflineBanner />
-      </div>
+      <AuthGate><Shell /></AuthGate>
+      {hosts}
     </SyncProvider>
+  ) : (
+    <>
+      <AuthGate><Shell /></AuthGate>
+      {hosts}
+    </>
   );
 }
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthGate>
-        <Shell />
-      </AuthGate>
-      <SheetHost />
-      <OverlayHost />
-      <ToastHost />
-      <KeyboardAccessory />
-    </QueryClientProvider>
+    <ErrorBoundary fallback={(reset) => <CrashScreen reset={reset} />}>
+      <QueryClientProvider client={queryClient}>
+        <Root />
+        <ToastHost />
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

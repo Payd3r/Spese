@@ -45,7 +45,7 @@ export function installGestures() {
     const node = sel?.anchorNode;
     const el = node instanceof Element ? node : node?.parentElement;
     const active = document.activeElement as HTMLElement | null;
-    const inInput = active && /^(INPUT|TEXTAREA)$/.test(active.tagName);
+    const inInput = !!active && (active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/.test((active as HTMLInputElement).type)));
     if (inInput || el?.closest('[data-copyable]')) return;
     e.preventDefault();
   });

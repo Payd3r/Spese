@@ -142,7 +142,7 @@ export default function Moves() {
   return (
     <>
       <Page onRefresh={refresh} padBottom={selecting ? 84 : 0} className="mv-page">
-        <NavBar title={selecting ? (chosen.length ? `${chosen.length} selezionati` : 'Seleziona') : 'Movimenti'} large
+        <NavBar title={selecting ? (chosen.length ? (chosen.length === 1 ? "1 selezionato" : `${chosen.length} selezionati`) : 'Seleziona') : 'Movimenti'} large
           leading={selecting ? <Button variant="plain" size="medium" onClick={stopSelect}>Fine</Button> : undefined}
           trailing={trailing}
           search={!selecting ? <SearchField value={searchInput} onChange={setSearchInput} placeholder="Cerca movimenti" /> : undefined} />

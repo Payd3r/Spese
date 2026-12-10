@@ -3,16 +3,7 @@ import { SyncIndicator, useNav, actionSheet, usePwaUpdate } from '@/app';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSync } from '@/contexts/SyncContext';
 import { Tile } from './shared';
-
-/** Gestione rows: local list (manage feature owns the screens at these paths). */
-const MANAGE: Array<{ path: string; title: string; icon: Parameters<typeof Tile>[0]['icon']; color: string }> = [
-  { path: '/more/accounts', title: 'Conti', icon: 'Wallet', color: 'blue' },
-  { path: '/more/categories', title: 'Categorie', icon: 'Tag', color: 'orange' },
-  { path: '/more/loans', title: 'Prestiti', icon: 'HandCoins', color: 'green' },
-  { path: '/more/recurring', title: 'Ricorrenti', icon: 'Repeat', color: 'purple' },
-  { path: '/more/transfers', title: 'Giroconti', icon: 'ArrowLeftRight', color: 'teal' },
-  { path: '/more/tags', title: 'Tag', icon: 'Hash', color: 'pink' },
-];
+import { manageRows } from '@/features/manage';
 
 export default function More() {
   const nav = useNav();
@@ -47,8 +38,8 @@ export default function More() {
       </Section>
 
       <Section title="Gestione">
-        {MANAGE.map((r) => (
-          <Row key={r.path} leading={<Tile icon={r.icon} color={r.color} />} title={r.title} accessory="chevron" onClick={() => nav.push(r.path)} />
+        {manageRows.map((r) => (
+          <Row key={r.id} leading={<Tile icon={r.icon} color={r.color} />} title={r.title} accessory="chevron" onClick={() => nav.push(r.route)} />
         ))}
       </Section>
 

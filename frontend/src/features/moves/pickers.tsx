@@ -41,7 +41,7 @@ export function CategoryPickerSheet({ type, selectedId, onPick, title = 'Categor
     </button>
   );
   return (
-    <Sheet detent="large" title={title} noScroll leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}>
+    <Sheet detent="medium" title={title} noScroll leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}>
       <div className="mv-pick-head"><SearchField value={q} onChange={setQ} placeholder="Cerca categoria" /></div>
       <div className="mv-pick-scroll">
         {isLoading ? <div className="mv-cat-grid">{Array.from({ length: 12 }, (_, i) => <Skeleton key={i} height={74} radius={14} />)}</div>
@@ -110,7 +110,7 @@ export function MultiPickSheet({ title, items, selected, onDone, search = true, 
     try { const it = await onCreate(q.trim()); if (it) { setExtra((e) => [...e, it]); setSel((s) => [...s, it.id]); setQ(''); } } finally { setBusy(false); }
   };
   return (
-    <Sheet detent="large" title={title} noScroll leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}
+    <Sheet detent="medium" title={title} noScroll leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}
       trailing={<Button variant="plain" size="medium" onClick={() => { onDone(sel); dismiss(); }}>Fine{sel.length ? ` (${sel.length})` : ''}</Button>}>
       {search && <div className="mv-pick-head"><SearchField value={q} onChange={setQ} placeholder={onCreate ? 'Cerca o crea' : 'Cerca'} onSubmit={() => canCreate && create()} /></div>}
       <div className="mv-pick-scroll">
@@ -200,7 +200,7 @@ export function CurrencyPickerSheet({ selected, onPick }: { selected: string; on
   const shown = list.filter((c) => c.toLowerCase().includes(q.trim().toLowerCase()));
   const name = (c: string) => { try { return new Intl.DisplayNames('it', { type: 'currency' }).of(c) ?? ''; } catch { return ''; } };
   return (
-    <Sheet detent="large" title="Valuta" noScroll leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}>
+    <Sheet detent="medium" title="Valuta" noScroll leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}>
       <div className="mv-pick-head"><SearchField value={q} onChange={setQ} placeholder="Cerca valuta" /></div>
       <div className="mv-pick-scroll"><div className="mv-pad"><Section>{shown.map((c) => (
         <Row key={c} title={c} subtitle={name(c)} accessory={c === selected ? 'check' : undefined} onClick={() => { haptic('selection'); onPick(c); dismiss(); }} />

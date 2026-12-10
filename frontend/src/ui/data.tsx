@@ -171,7 +171,7 @@ export function BarChart({ data, height = 140, tone: t = 'accent', format = (v) 
         ))}
       </div>
       <div className="ui-bar-labels t-caption2 t-label-2" aria-hidden>
-        {data.map((d, i) => <span key={i} style={{ visibility: i % step === 0 ? 'visible' : 'hidden' }}>{d.label}</span>)}
+        {data.map((d, i) => <span key={i} style={{ visibility: i % step === 0 ? 'inherit' : 'hidden' }}>{d.label}</span>)}
       </div>
     </div>
   );

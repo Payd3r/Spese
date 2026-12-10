@@ -97,7 +97,7 @@ export default function Security() {
             {data.passkeys.length === 0 && <Row title="Nessuna passkey registrata" />}
             {data.passkeys.map((p) => (
               <Row key={p.id} leading={<Tile icon="Fingerprint" color="blue" />} title={p.name} subtitle={`Aggiunta il ${fmtDate(p.createdAt)}`}
-                accessory={<button type="button" className="pressable" aria-label={`Elimina ${p.name}`} onClick={() => delPasskey(p)} style={{ color: 'var(--negative)', padding: 8 }}><Icon name="Trash2" size={20} /></button>} />
+                accessory={<button type="button" className="pressable" aria-label={`Elimina ${p.name}`} onClick={() => delPasskey(p)} style={{ color: 'var(--negative)', padding: 12, minWidth: 44, minHeight: 44 }}><Icon name="Trash2" size={20} /></button>} />
             ))}
             <Row leading={<Tile icon="Plus" color="green" />} title="Aggiungi passkey" accessory={busyPk ? undefined : 'chevron'} disabled={busyPk || !online} onClick={addPasskey} />
           </Section>

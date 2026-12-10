@@ -44,12 +44,12 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
 /* ---------- tab bar ---------- */
 .nv-tabbar {
   position: absolute; left: 16px; right: 16px; bottom: calc(var(--sab) * .35 + 8px); z-index: var(--z-tabbar);
-  display: flex; align-items: center; gap: 10px; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; pointer-events: none;
   transition: transform .4s var(--ease-spring), opacity .25s;
 }
 html.kb-open .nv-tabbar { transform: translateY(160%); opacity: 0; }
 .nv-tabbar-pill {
-  flex: 1; height: 58px; border-radius: var(--r-pill); display: flex; align-items: stretch; padding: 4px; gap: 2px; pointer-events: auto;
+  flex: 1; min-width: 0; height: 56px; border-radius: var(--r-pill); display: flex; align-items: stretch; padding: 3px; gap: 0; pointer-events: auto;
   box-shadow: var(--glass-highlight), 0 6px 24px rgba(0,0,0,.18);
 }
 .nv-tab {
@@ -59,13 +59,13 @@ html.kb-open .nv-tabbar { transform: translateY(160%); opacity: 0; }
 .nv-tab:active { transform: scale(.94); }
 .nv-tab.is-active { color: var(--accent); background: var(--fill-3); }
 .nv-tab-ico { position: relative; display: block; height: 24px; }
-.nv-tab-label { font: 500 10px/12px var(--font); letter-spacing: .1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.nv-tab-label { font: 500 10px/12px var(--font); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .nv-badge {
   position: absolute; top: -4px; left: 14px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--negative); color: #fff;
   font: 600 11px/16px var(--font); text-align: center; font-variant-numeric: tabular-nums;
 }
 .nv-tab-add {
-  width: 58px; height: 58px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--accent); pointer-events: auto;
+  width: 56px; height: 56px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--accent); pointer-events: auto;
   box-shadow: var(--glass-highlight), 0 6px 24px rgba(0,0,0,.18); transition: transform var(--dur-1) var(--ease-out);
 }
 .nv-tab-add:active { transform: scale(.92); }
@@ -74,17 +74,17 @@ html.kb-open .nv-tabbar { transform: translateY(160%); opacity: 0; }
 .nv-offline {
   position: absolute; left: 50%; bottom: calc(var(--tabbar-h) + 14px); z-index: calc(var(--z-tabbar) - 1); transform: translate(-50%, 24px);
   opacity: 0; pointer-events: none; height: 30px; padding: 0 12px; border-radius: var(--r-pill); display: flex; align-items: center; gap: 6px;
-  font: 500 13px/18px var(--font); color: var(--label); white-space: nowrap; transition: transform .4s var(--ease-spring), opacity .25s;
+  font: 500 13px/18px var(--font); color: var(--label); white-space: nowrap; visibility: hidden; transition: transform .4s var(--ease-spring), opacity .25s, visibility 0s .4s;
 }
-.nv-offline.is-on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.nv-offline.is-on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; visibility: visible; transition-delay: 0s; }
 html.kb-open .nv-offline { opacity: 0; pointer-events: none; }
-.nv-offline .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
+.nv-offline .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--label-2); }
 .nv-offline.is-syncing .dot { background: var(--accent); animation: nv-pulse 1s ease-in-out infinite; }
 @keyframes nv-pulse { 50% { opacity: .3; } }
 .nv-sync-ind { width: 44px; height: 44px; display: grid; place-items: center; position: relative; color: var(--label-2); }
 .nv-sync-ind svg { width: 22px; height: 22px; }
 .nv-sync-ind.is-spinning svg { animation: nv-spin 1s linear infinite; }
-.nv-sync-ind .pip { position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--warning); border: 1.5px solid var(--bg); }
+.nv-sync-ind .pip { position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--bg); }
 @keyframes nv-spin { to { transform: rotate(360deg); } }
 .is-spinning { animation: nv-spin .9s linear infinite; }
 
@@ -96,6 +96,9 @@ html.kb-open .nv-offline { opacity: 0; pointer-events: none; }
 .nv-scrim.is-blur { -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
 .nv-sheet-layer.is-open .nv-scrim, .nv-ov.is-open .nv-scrim { opacity: 1; }
 .nv-sheet-layer.is-under .nv-scrim { opacity: .0 !important; }
+/* iOS sheets: background stays visible; only a light dim at the large detent */
+.nv-sheet-layer .nv-scrim { background: transparent; transition: opacity .35s var(--ease-out), background-color .3s; }
+.nv-sheet-layer:has(.nv-sheet[data-detent="large"]) .nv-scrim { background: rgba(0,0,0,.24); }
 .nv-large-probe { position: absolute; left: 0; top: 0; width: 1px; height: calc(100% - var(--sat) - 16px); visibility: hidden; pointer-events: none; }
 .nv-sheet {
   position: absolute; left: 6px; right: 6px; bottom: 6px; pointer-events: auto; display: flex; flex-direction: column; overflow: hidden;
@@ -220,18 +223,6 @@ html.kb-open .nv-toast-stack { bottom: 12px; }
 .nv-toast.is-offline .nv-toast-icon, .nv-toast.is-info .nv-toast-icon { color: var(--label-2); }
 .nv-toast-undo { color: var(--accent); font-weight: 600; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); }
 @keyframes nv-toast-in { from { transform: translateY(24px) scale(.95); opacity: 0; } }
-
-/* ---------- keyboard accessory ---------- */
-.nv-kb-acc {
-  position: fixed; left: 0; right: 0; top: calc(var(--vv-top, 0px) + var(--vv-h, 100dvh) - 44px); height: 44px; z-index: var(--z-menu);
-  display: flex; align-items: center; justify-content: space-between; padding: 0 8px; border-radius: 0; border-width: .5px 0 0;
-  transform: translateY(100%); opacity: 0; pointer-events: none; transition: transform .2s var(--ease-out), opacity .15s;
-}
-.nv-kb-acc.is-on { transform: none; opacity: 1; pointer-events: auto; }
-.nv-kb-nav { display: flex; }
-.nv-kb-nav button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--accent); }
-.nv-kb-nav button:disabled { color: var(--label-4); }
-.nv-kb-done { color: var(--accent); padding: 0 12px; height: 44px; }
 
 /* ---------- pull to refresh ---------- */
 .nv-ptr { display: flex; flex-direction: column; flex: 1; min-height: 0; position: relative; }

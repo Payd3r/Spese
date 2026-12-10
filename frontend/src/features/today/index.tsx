@@ -7,16 +7,16 @@ import {
 } from '@/ui';
 import { api } from '@/lib/api';
 import {
-  type Period, type TodayTx, aggregateCategories, useAccounts, useActiveLoans, useDashboard, useForecast, useInvalidateMoney,
-  useLiquidity, useLiquidityHistory, useMonthTx, usePace, useRecent, useRefreshAll, useReviewCount,
+  type Period, type TodayTx, useAccounts, useActiveLoans, useSummary, useForecast, useInvalidateMoney,
+  useLiquidity, useLiquidityHistory, usePace, useRecent, useRefreshAll, useReviewCount,
 } from './data';
+import { MetricInfo } from '@/features/metrics/MetricInfo';
+import { PERIOD_TITLE, loanDue, paceCopy, periodBounds, seriesDelta, withLivePoint } from '@/features/metrics/calc';
 import './today.css';
 
 const PERIODS: Array<{ value: Period; label: string }> = [
   { value: 'day', label: 'Giorno' }, { value: 'week', label: 'Sett.' }, { value: 'month', label: 'Mese' }, { value: 'year', label: 'Anno' },
 ];
-const PERIOD_TITLE: Record<Period, string> = { day: 'Oggi', week: 'Ultimi 7 giorni', month: 'Questo mese', year: "Quest'anno" };
-const PACE_TONE = { green: 'positive', yellow: 'warning', red: 'negative', unknown: 'accent' } as const;
 
 const todayLabel = () => {
   const s = formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' });
@@ -32,58 +32,61 @@ function Hero() {
   const nav = useNav();
   const liq = useLiquidity();
   const hist = useLiquidityHistory();
-  const accounts = useAccounts();
-  const fallback = accounts.data?.filter(a => a.kind !== 'investment').reduce((s, a) => s + a.balance, 0);
-  const value = liq.data?.liquidity ?? fallback;
+  const value = liq.data?.liquidity;
   const cur = liq.data?.currency ?? 'EUR';
-  if (value == null) return liq.isError && accounts.isError ? null : <div className="td-hero"><Skeleton height={150} radius={20} /></div>;
-  const series = (hist.data ?? []).map(p => p.liquidity);
-  const delta = series.length > 1 ? series[series.length - 1] - series[0] : null;
+  if (value == null) return liq.isError ? null : <div className="td-hero"><Skeleton height={150} radius={20} /></div>;
+  // serie ricostruita dai movimenti; l'ultimo punto è il valore live mostrato sopra, così numero e grafico coincidono
+  const series = withLivePoint(hist.data ?? [], date => ({ date, liquidity: value })).map(p => ({ date: p.date, value: p.liquidity }));
+  const d = seriesDelta(series);
   return (
     <Card className="td-hero" onClick={() => nav.push('/wealth')} aria-label={`Liquidità ${formatMoney(value, { currency: cur })}. Apri patrimonio`}>
       <div className="td-hero-top">
-        <span className="t-subhead t-label-2">Liquidità</span>
+        <span className="t-subhead t-label-2">Liquidità <MetricInfo metric="liquidity" /></span>
         <Money value={value} currency={cur} hero />
-        {delta != null && (
+        {d && (
           <span className="td-hero-delta">
-            <Delta value={delta} mode="money" currency={cur} />
-            <span className="t-footnote t-label-2">ultimi 30 giorni</span>
+            <Delta value={d.delta} mode="money" currency={cur} />
+            <span className="t-footnote t-label-2">{d.days === 1 ? 'rispetto a ieri' : `negli ultimi ${d.days} giorni`}</span>
           </span>
         )}
       </div>
-      {series.length > 1 && <div className="td-hero-spark"><Sparkline values={series} height={56} aria-label="Andamento liquidità, ultimi 30 giorni" /></div>}
+      {series.length > 1 && <div className="td-hero-spark"><Sparkline values={series.map(p => p.value)} height={56} aria-label="Andamento liquidità, ultimi 30 giorni" /></div>}
     </Card>
   );
 }
 
 /* ---------- Questo mese ---------- */
 function MonthBlock({ period, onPeriod }: { period: Period; onPeriod: (p: Period) => void }) {
-  const dash = useDashboard(period);
+  const sum = useSummary(period);
   const pace = usePace();
   const forecast = useForecast();
-  const p = dash.data?.period;
-  const cur = dash.data?.currency ?? 'EUR';
+  const t = sum.data?.totals;
+  const cur = sum.data?.currency ?? 'EUR';
   const pc = pace.data;
+  const range = periodBounds(period).label;
+  const pcCopy = pc ? paceCopy(pc) : null;
   return (
     <>
       <div className="td-seg"><Segmented aria-label="Periodo" value={period} onChange={v => { haptic('selection'); onPeriod(v); }} options={PERIODS} /></div>
-      <Section title={PERIOD_TITLE[period]} list={false} footer={period === 'month' ? 'Ultimi 28 giorni' : undefined}>
-        <Card className="td-month" aria-busy={dash.isLoading}>
-          {!p ? (dash.isError ? <InlineError>Impossibile caricare le statistiche.</InlineError> : <Skeleton height={64} />) : (
+      <Section title={`${PERIOD_TITLE[period]} · ${range}`} list={false} action={<MetricInfo metric="periodTotals" />}>
+        <Card className="td-month" aria-busy={sum.isLoading}>
+          {!t ? (sum.isError ? <InlineError>Impossibile caricare le statistiche.</InlineError> : <Skeleton height={64} />) : (
             <div className="td-month-grid">
-              <div className="td-stat"><span className="t-caption t-label-2">Spese</span><Money className="t-callout td-num" value={p.totalExpense} currency={cur} sign="never" trim /></div>
-              <div className="td-stat"><span className="t-caption t-label-2">Entrate</span><Money className="t-callout td-num" value={p.totalIncome} currency={cur} sign="never" trim /></div>
-              <div className="td-stat"><span className="t-caption t-label-2">Netto</span><Money className="t-callout td-num" value={p.netIncome} currency={cur} sign="always" colored trim /></div>
+              <div className="td-stat"><span className="t-caption t-label-2">Spese</span><Money className="t-callout td-num" value={t.expense} currency={cur} sign="never" trim /></div>
+              <div className="td-stat"><span className="t-caption t-label-2">Entrate</span><Money className="t-callout td-num" value={t.income} currency={cur} sign="never" trim /></div>
+              <div className="td-stat"><span className="t-caption t-label-2">Netto</span><Money className="t-callout td-num" value={t.net} currency={cur} sign="always" colored trim /></div>
             </div>
           )}
-          {period === 'month' && pc && pc.ratio != null && (
+          {period === 'month' && pc && pc.ratio != null && pcCopy && (
             <div className="td-pace">
-              <Ring value={pc.ratio} size={52} stroke={6} tone={PACE_TONE[pc.status]} aria-label={`Ritmo di spesa ${formatPercent(pc.ratio)} della media`}>
+              <Ring value={pc.ratio} size={52} stroke={6} tone="accent" aria-label={`Spesa pari al ${formatPercent(pc.ratio)} della media`}>
                 <span className="t-caption2 tabular">{formatPercent(pc.ratio)}</span>
               </Ring>
               <div className="td-pace-txt">
-                <span className="t-subhead">{pc.ratio <= 1 ? 'In linea con la tua media' : 'Sopra la tua media'}</span>
-                <span className="t-footnote t-label-2">Al giorno {pc.day}: {formatMoney(pc.current, { currency: pc.currency, trim: true })} contro {formatMoney(pc.average, { currency: pc.currency, trim: true })} di media</span>
+                <span className="t-subhead">Ritmo di spesa · {pcCopy.headline} <MetricInfo metric="paceRing" /></span>
+                <span className="t-footnote t-label-2">
+                  Fino al giorno {pc.day}: {formatMoney(pc.current, { currency: pc.currency, trim: true })} contro {formatMoney(pc.average, { currency: pc.currency, trim: true })} di media dei mesi precedenti
+                </span>
               </div>
             </div>
           )}
@@ -91,7 +94,7 @@ function MonthBlock({ period, onPeriod }: { period: Period; onPeriod: (p: Period
             <div className="td-pace">
               <IconTile icon="TrendingUp" color="blue" size={36} soft circle />
               <div className="td-pace-txt">
-                <span className="t-subhead">Previsione fine mese</span>
+                <span className="t-subhead">Previsione fine mese <MetricInfo metric="forecast" /></span>
                 <span className="t-footnote t-label-2">
                   {formatMoney(forecast.data.projected, { currency: forecast.data.currency, trim: true })} di liquidità
                   {forecast.data.remainingRecurring > 0 && <> dopo {formatMoney(forecast.data.remainingRecurring, { currency: forecast.data.currency, trim: true })} di spese ricorrenti</>}
@@ -161,6 +164,7 @@ function Accounts() {
             <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
               <span className="t-footnote t-label-2 td-acc-name">{a.name}</span>
               <Money className="t-headline" value={a.balance} currency={a.currency} trim />
+              {a.kind === 'investment' && <span className="t-caption2 t-label-3">capitale versato</span>}
             </span>
           </Card>
         ))}
@@ -213,45 +217,53 @@ function Recent() {
   );
 }
 
-/* ---------- Categorie del mese ---------- */
-function Categories() {
+/* ---------- Categorie del periodo ---------- */
+function Categories({ period }: { period: Period }) {
   const nav = useNav();
-  const { data, isLoading } = useMonthTx();
-  if (isLoading) return <Section title="Categorie del mese" list={false}><Skeleton height={140} radius={14} /></Section>;
-  const cats = aggregateCategories(data ?? []);
+  const { data, isLoading } = useSummary(period);
+  const title = `Categorie · ${periodBounds(period).label}`;
+  if (isLoading && !data) return <Section title={title} list={false}><Skeleton height={140} radius={14} /></Section>;
+  const cats = data?.categories ?? [];
   if (!cats.length) return null;
-  const top = cats.slice(0, 5);
-  const total = cats.reduce((s, c) => s + c.total, 0);
+  const cur = data?.currency ?? 'EUR';
   return (
-    <Section title="Categorie del mese" list={false} action={<SectionLink label="Analisi" onClick={() => nav.switchTab('insights')} />}>
+    <Section title={title} list={false}
+      footer={`Quota sul totale delle spese del periodo (${formatMoney(data?.totals.expense ?? 0, { currency: cur, trim: true })}).`}
+      action={<SectionLink label="Analisi" onClick={() => nav.switchTab('insights')} />}>
       <Card padded={false}>
-        {top.map(c => (
-          <div key={c.name} className="td-cat">
+        {cats.slice(0, 5).map(c => (
+          <div key={c.id} className="td-cat">
             <div className="td-cat-head">
-              <IconTile icon={c.icon || 'Tag'} color={c.color} seed={c.name} size={29} />
+              <IconTile icon={c.icon || 'Tag'} color={c.color ?? undefined} seed={c.name} size={29} />
               <span className="t-body td-cat-name">{c.name}</span>
-              <Money className="t-body" value={c.total} sign="never" trim />
+              <span className="t-footnote t-label-2 tabular">{formatPercent(c.share)}</span>
+              <Money className="t-body" value={c.amount} currency={cur} sign="never" trim />
             </div>
-            <ProgressBar value={total ? c.total / total : 0} tone={`var(--c-${tokenOf(c.color, c.name)})`} height={4} aria-label={`${c.name} ${formatPercent(total ? c.total / total : 0)}`} />
+            <ProgressBar value={c.share} tone={`var(--c-${categoryToken(c.color, c.name)})`} height={4} aria-label={`${c.name} ${formatPercent(c.share)}`} />
           </div>
         ))}
       </Card>
     </Section>
   );
 }
-const tokenOf = categoryToken;
 
 /* ---------- Prestiti ---------- */
 function Loans() {
   const nav = useNav();
   const { data } = useActiveLoans();
-  const open = (data ?? []).map(l => ({ ...l, due: l.amount - (l.totalRepaid ?? 0) })).filter(l => l.due > 0.005);
+  const liq = useLiquidity();
+  const open = (data ?? []).map(l => ({ ...l, due: loanDue(l.amount, l.totalRepaid) })).filter(l => l.due > 0.005).sort((a, b) => b.due - a.due);
   if (!open.length) return null;
-  const total = open.reduce((s, l) => s + l.due, 0);
+  // totale dal backend (convertito in valuta base); fallback locale solo se tutte le valute coincidono
+  const cur = liq.data?.currency ?? 'EUR';
+  const total = liq.data?.receivables ?? (open.every(l => l.currency === cur) ? open.reduce((s, l) => s + l.due, 0) : null);
   return (
-    <Section title="Prestiti aperti" action={<SectionLink label="Tutti" onClick={() => nav.push('/more/loans')} />} footer={`Totale da riavere ${formatMoney(total, { trim: true })}`}>
+    <Section title="Prestiti aperti" action={<><MetricInfo metric="receivables" /><SectionLink label="Tutti" onClick={() => nav.push('/more/loans')} /></>}
+      footer={total != null ? `Totale da riavere ${formatMoney(total, { currency: cur, trim: true })} · capitale meno rimborsi` : undefined}>
       {open.slice(0, 3).map(l => (
-        <Row key={l.id} leading={<IconTile icon="HandCoins" color="teal" />} title={l.title} value={<Money value={l.due} currency={l.currency} />} onClick={() => nav.push('/more/loans')} />
+        <Row key={l.id} leading={<IconTile icon="HandCoins" color="teal" />} title={l.title}
+          subtitle={`${formatMoney(l.totalRepaid ?? 0, { currency: l.currency, trim: true })} restituiti su ${formatMoney(l.amount, { currency: l.currency, trim: true })}`}
+          value={<Money value={l.due} currency={l.currency} />} onClick={() => nav.push('/more/loans')} />
       ))}
     </Section>
   );
@@ -270,7 +282,7 @@ export default function Today() {
   const [period, setPeriod] = useState<Period>('month');
   const online = useOnline();
   const refresh = useRefreshAll();
-  const dash = useDashboard(period);
+  const dash = useSummary(period);
   const accounts = useAccounts();
   const failed = dash.isError && accounts.isError && !dash.data && !accounts.data;
   const loading = dash.isLoading && accounts.isLoading;
@@ -293,7 +305,7 @@ export default function Today() {
             <Upcoming />
             <Accounts />
             <Recent />
-            <Categories />
+            <Categories period={period} />
             <Loans />
           </>
         )}

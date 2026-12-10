@@ -218,9 +218,18 @@ function MenuView({ o }: { o: Extract<Overlay, { kind: 'menu' }> }) {
   useLayoutEffect(() => {
     const mh = menuRef.current?.offsetHeight ?? o.actions.length * 44;
     const top = r.top, bottom = Math.min(r.bottom, r.top + prevH);
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0';
+    document.body.appendChild(probe);
+    const cs = getComputedStyle(probe);
+    const minY = (parseFloat(cs.paddingTop) || 0) + 8, maxBottom = vh - (parseFloat(cs.paddingBottom) || 0) - 8;
+    probe.remove();
     let y = bottom + 10;
     let origin = 'top';
-    if (y + mh > vh - 24) { y = Math.max(24, top - mh - 10); origin = 'bottom'; }
+    if (y + mh > maxBottom) {
+      if (top - mh - 10 >= minY) { y = top - mh - 10; origin = 'bottom'; }
+      else { y = Math.max(minY, maxBottom - mh); origin = 'bottom'; } // neither side fits: overlay the row, kept inside the safe area
+    }
     const left = Math.min(Math.max(12, r.left + (r.width > W ? 12 : 0)), vw - W - 12);
     setPos({ top: y, left, origin });
   }, [o, r, prevH, vh, vw]);

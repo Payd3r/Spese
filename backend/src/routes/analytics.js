@@ -4,6 +4,7 @@ import * as c from '../controllers/analyticsController.js';
 
 const router = express.Router();
 router.use(authMiddleware);
+router.get('/summary', c.summary);
 router.get('/savings-rate', c.savingsRate);
 router.get('/fees', c.fees);
 router.get('/month-forecast', c.monthForecast);

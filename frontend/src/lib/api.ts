@@ -189,6 +189,7 @@ export const api = {
   wealth: {
     overview: (live = false) => apiClient.get('/wealth/overview', { params: live ? { live: 1 } : {} }),
     history: (days = 365) => apiClient.get('/wealth/history', { params: { days } }),
+    liquidityHistory: (days = 30) => apiClient.get('/wealth/liquidity-history', { params: { days } }),
     sync: () => apiClient.post('/wealth/sync', {}, { timeout: 60000 }),
     refreshPrices: () => apiClient.post('/wealth/prices/refresh', {}, { timeout: 60000 }),
     updateHolding: (id: number, data: { quantity?: number; costBasis?: number; ticker?: string }) =>
@@ -215,6 +216,7 @@ export const api = {
   },
 
   analytics: {
+    summary: (start: string, end: string, monthlyFrom?: string, categoryId?: number) => apiClient.get('/analytics/summary', { params: { start, end, monthlyFrom, categoryId } }),
     savingsRate: () => apiClient.get('/analytics/savings-rate'),
     fees: (year?: number) => apiClient.get('/analytics/fees', { params: year ? { year } : undefined }),
     monthForecast: () => apiClient.get('/analytics/month-forecast'),

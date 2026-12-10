@@ -26,7 +26,7 @@
 .mv-sw-fg { position: relative; background: var(--surface); will-change: transform; touch-action: pan-y; }
 .mv-sw-side { position: absolute; top: 0; bottom: 0; display: flex; visibility: hidden; }
 .mv-sw-side.is-l { left: 0; } .mv-sw-side.is-r { right: 0; }
-.mv-swipe[data-side=l] .is-l, .mv-swipe[data-side=r] .is-r { visibility: visible; }
+.mv-swipe[data-side=l] .is-l, .mv-swipe[data-side=r] .is-r { visibility: inherit; }
 .mv-sw-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #fff; min-width: 0; }
 .mv-sw-btn.tone-danger { background: var(--negative); }
 .mv-sw-btn.tone-accent { background: var(--accent); }

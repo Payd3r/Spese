@@ -18,7 +18,8 @@ export interface MoneyOpts {
 
 export function formatMoney(value: number, o: MoneyOpts = {}): string {
   const { currency = 'EUR', sign = 'auto', trim = false, decimals } = o;
-  const v = Number.isFinite(value) ? value : 0;
+  if (!Number.isFinite(value)) return '—'; // mai 0/NaN/Infinity: dato mancante
+  const v = value;
   const abs = Math.abs(v);
   const d = decimals ?? (trim && Number.isInteger(abs) ? 0 : 2);
   const s = nf(`c${currency}${d}`, { style: 'currency', currency, minimumFractionDigits: d, maximumFractionDigits: d }).format(sign === 'never' ? abs : abs);
@@ -54,7 +55,8 @@ export function formatNumber(value: number, decimals = 0) {
   return nf(`n${decimals}`, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
 }
 
-export function formatPercent(ratio: number, decimals = 0, signed = false) {
+export function formatPercent(ratio: number | null | undefined, decimals = 0, signed = false) {
+  if (ratio == null || !Number.isFinite(ratio)) return '—';
   const s = nf(`p${decimals}`, { style: 'percent', minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Math.abs(ratio));
   if (ratio < 0 && Math.round(Math.abs(ratio) * 10 ** (decimals + 2)) > 0) return `−${s}`;
   return signed && ratio > 0 ? `+${s}` : s;

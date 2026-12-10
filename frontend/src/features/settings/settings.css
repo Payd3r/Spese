@@ -23,6 +23,7 @@ html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-mo
 .st-chips { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .st-swatches { display: flex; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
 .st-swatch { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--sw); display: grid; place-items: center; color: #fff; position: relative; }
+.st-swatch::before { content: ""; position: absolute; inset: -4px; }
 .st-swatch.is-on::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--sw); }
 .st-field-row { padding: var(--s-3) var(--s-4); display: flex; flex-direction: column; gap: var(--s-2); }
 .st-prose { padding: 0 var(--page-x); display: flex; flex-direction: column; gap: var(--s-3); }

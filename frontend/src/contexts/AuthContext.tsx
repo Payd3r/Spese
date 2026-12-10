@@ -25,6 +25,7 @@ interface AuthContextType {
   registerPasskey: () => Promise<void>;
   logout: () => Promise<void>;
   checkStatus: () => Promise<void>;
+  updateUser: (patch: Partial<AuthUser>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -174,6 +175,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateUser = (patch: Partial<AuthUser>) => {
+    setUser((u) => {
+      if (!u) return u;
+      const next = { ...u, ...patch };
+      setCachedUser(next);
+      return next;
+    });
+  };
+
   const logout = async () => {
     try {
       await api.auth.logout();
@@ -203,6 +213,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         registerPasskey,
         logout,
         checkStatus,
+        updateUser,
       }}
     >
       {children}

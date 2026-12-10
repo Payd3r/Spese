@@ -1,9 +1,7 @@
 import pool from '../config/database.js';
 import { ValidationError } from '../middleware/errorHandler.js';
 import { convertCurrency } from '../services/currencyService.js';
-
-// Stessa esclusione di statsController: giroconti, prestiti e categorie exclude_from_totals fuori dai totali.
-const COUNTED = `COALESCE(c.exclude_from_totals,false)=false AND c.name NOT IN ('Trasferimento','Prestito','Restituzione prestito')`;
+import { COUNTED_SQL as COUNTED, summarize, savingsRatio, paceRatio, paceStatus, clampDay, r2 } from '../services/metrics.js';
 
 async function incomeExpense(userId, cur, start, end) {
   const { rows } = await pool.query(
@@ -19,8 +17,8 @@ async function incomeExpense(userId, cur, start, end) {
   return { income, expense };
 }
 
-const rate = (i, e) => (i > 0 ? Math.round(((i - e) / i) * 1000) / 10 : null);
-const r2 = (n) => Math.round(n * 100) / 100;
+// percentuale con 1 decimale (formato storico di questo endpoint); null senza entrate
+const rate = (i, e) => { const r = savingsRatio(i, e); return r == null ? null : Math.round(r * 1000) / 10; };
 
 export const savingsRate = async (req, res, next) => {
   try {
@@ -110,8 +108,9 @@ export const spendingPace = async (req, res, next) => {
     const cur = req.user.default_currency;
     const now = new Date();
     const day = now.getDate();
+    // stesso giorno del mese, clampato alla lunghezza del mese (31 -> 28 a febbraio)
     const spentUpTo = async (y, m) => {
-      const end = new Date(y, m, day + 1);
+      const end = new Date(y, m, clampDay(y, m, day) + 1);
       const v = await incomeExpense(req.user.id, cur, new Date(y, m, 1), end);
       return v.expense;
     };
@@ -121,11 +120,42 @@ export const spendingPace = async (req, res, next) => {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       past.push(await spentUpTo(d.getFullYear(), d.getMonth()));
     }
-    const usable = past.filter((v) => v > 0);
-    const avg = usable.length ? usable.reduce((s, v) => s + v, 0) / usable.length : 0;
-    const ratio = avg > 0 ? current / avg : null;
-    const status = ratio == null ? 'unknown' : ratio <= 1 ? 'green' : ratio <= 1.15 ? 'yellow' : 'red';
-    res.json({ currency: cur, day, current: r2(current), average: r2(avg), ratio: ratio == null ? null : Math.round(ratio * 100) / 100, status, monthsUsed: usable.length });
+    const { average, monthsUsed, ratio } = paceRatio(current, past);
+    res.json({ currency: cur, day, current: r2(current), average: r2(average), ratio: ratio == null ? null : Math.round(ratio * 100) / 100, status: paceStatus(ratio), monthsUsed });
+  } catch (e) { next(e); }
+};
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const nextDay = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d + 1); };
+
+/**
+ * Riepilogo unico (valuta base, esclusioni standard) di un intervallo [start, end] inclusivo:
+ * totali, tasso di risparmio, categorie di spesa, barre mensili, giorni, top merchant/tag.
+ * E' la fonte per Oggi e Analisi.
+ */
+export const summary = async (req, res, next) => {
+  try {
+    const { start, end } = req.query;
+    const monthlyFrom = req.query.monthlyFrom || start;
+    if (![start, end, monthlyFrom].every((v) => DATE_RE.test(String(v))) || end < start) throw new ValidationError('Intervallo non valido (start/end YYYY-MM-DD)');
+    const base = req.user.default_currency;
+    const lo = monthlyFrom < start ? monthlyFrom : start;
+    const categoryId = req.query.categoryId ? parseInt(req.query.categoryId) : null;
+    const { rows } = await pool.query(
+      `SELECT t.id, t.type, t.amount, t.transaction_date AS date, a.currency, t.title, c.id AS category_id, c.name AS category_name,
+              c.icon AS category_icon, c.color AS category_color,
+              COALESCE((SELECT array_agg(g.name) FROM transaction_tags tt JOIN tags g ON g.id=tt.tag_id WHERE tt.transaction_id=t.id), '{}') AS tags
+       FROM transactions t JOIN accounts a ON a.id=t.account_id JOIN categories c ON c.id=t.category_id
+       WHERE t.user_id=$1 AND t.transaction_date >= $2 AND t.transaction_date < $3 AND ${COUNTED}
+         AND ($4::int IS NULL OR t.category_id = $4)`,
+      [req.user.id, lo, nextDay(end), categoryId]);
+    const rates = {};
+    for (const cur of new Set(rows.map((r) => r.currency))) rates[cur] = cur === base ? 1 : (await convertCurrency(10000, cur, base)) / 10000; // precisione: convertCurrency arrotonda a 2 decimali
+    const out = summarize(rows.map((r) => ({
+      type: r.type, amount: r.amount, date: r.date, currency: r.currency, title: r.title, tags: r.tags,
+      categoryId: r.category_id, categoryName: r.category_name, categoryIcon: r.category_icon, categoryColor: r.category_color,
+    })), { start, end, monthlyFrom: lo, rates, base });
+    res.json({ currency: base, start, end, ...out });
   } catch (e) { next(e); }
 };
 

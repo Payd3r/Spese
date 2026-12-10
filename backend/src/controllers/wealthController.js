@@ -4,6 +4,8 @@ import { computeNetWorth, saveNetWorthSnapshot } from '../services/investments/n
 import { refreshPrices } from '../services/investments/priceService.js';
 import { getSettings, setSetting } from '../services/settings.js';
 import { isKrakenConfigured } from '../services/investments/krakenClient.js';
+import { convertCurrency } from '../services/currencyService.js';
+import { liquiditySeries, isoDate } from '../services/metrics.js';
 
 const SETTING_KEYS = ['fineco_base_capital', 'fineco_cash_residual', 'fineco_base_date', 'kraken_initial_capital_adjust', 'ai_lookback_days'];
 
@@ -40,6 +42,28 @@ export const getHistory = async (req, res, next) => {
       liquidity: Number(r.liquidity), finecoValue: Number(r.fineco_value), krakenValue: Number(r.kraken_value),
       receivables: Number(r.receivables), netInvested: Number(r.net_invested), marketValue: Number(r.market_value), netWorth: Number(r.net_worth),
     })));
+  } catch (e) { next(e); }
+};
+
+/** Liquidita' giornaliera (solo conti 'liquidity') ricostruita dai movimenti: serve per delta e sparkline reali, indipendenti dagli snapshot. */
+export const getLiquidityHistory = async (req, res, next) => {
+  try {
+    const days = Math.min(Math.max(parseInt(req.query.days) || 30, 1), 3650);
+    const base = req.user.default_currency;
+    const today = new Date();
+    const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
+    const { rows: cur } = await pool.query(
+      `SELECT a.currency, COALESCE(SUM(CASE WHEN t.type='income' THEN t.amount ELSE -t.amount END),0) AS bal
+       FROM accounts a LEFT JOIN transactions t ON t.account_id=a.id WHERE a.user_id=$1 AND a.kind='liquidity' GROUP BY a.currency`, [req.user.id]);
+    const { rows: fl } = await pool.query(
+      `SELECT to_char(t.transaction_date::date,'YYYY-MM-DD') AS date, a.currency,
+              SUM(CASE WHEN t.type='income' THEN t.amount ELSE -t.amount END) AS net
+       FROM transactions t JOIN accounts a ON a.id=t.account_id
+       WHERE t.user_id=$1 AND a.kind='liquidity' AND t.transaction_date >= $2 GROUP BY 1,2`, [req.user.id, from]);
+    const rates = {};
+    for (const c of new Set(cur.map((r) => r.currency))) rates[c] = c === base ? 1 : (await convertCurrency(10000, c, base)) / 10000;
+    const current = Object.fromEntries(cur.map((r) => [r.currency, Number(r.bal)]));
+    res.json(liquiditySeries(current, fl.map((f) => ({ ...f, net: Number(f.net) })), { days, today: isoDate(today), rates, base }));
   } catch (e) { next(e); }
 };
 

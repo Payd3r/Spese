@@ -1,18 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
 import { analyticsApi, categoriesApi, transactionsApi } from './api';
-import type { Tx } from './model';
+import type { Summary, Tx } from './model';
 
 export const useTransactions = (startDate: string, endDate: string, extra: { categoryId?: number } = {}) =>
   useQuery({
     queryKey: ['insights', 'tx', startDate, endDate, extra.categoryId ?? null],
     queryFn: async (): Promise<Tx[]> => {
-      const r = await transactionsApi({ startDate, endDate, limit: 5000, ...extra });
+      // endDate è un giorno: includi tutta la giornata (prima '<= 2026-11-30' escludeva i movimenti con orario dell'ultimo giorno)
+      const r = await transactionsApi({ startDate, endDate: /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? `${endDate}T23:59:59.999` : endDate, limit: 5000, ...extra });
       return (r.data?.transactions ?? []) as Tx[];
     },
   });
 
+/** Fonte unica delle metriche di periodo: valuta base, esclusioni standard, ultimo giorno incluso. */
+export const useSummary = (start: string, end: string, monthlyFrom?: string, categoryId?: number) =>
+  useQuery({ queryKey: ['insights', 'summary', start, end, monthlyFrom ?? null, categoryId ?? null],
+    queryFn: async () => (await analyticsApi.summary(start, end, monthlyFrom, categoryId)).data as Summary });
+
 export interface Forecast { currency: string; liquidity: number; remainingRecurring: number; projected: number; upcoming: Array<{ id: number; title: string; amount: number; day: number }> }
-export interface Pace { day: number; current: number; average: number; ratio: number | null; status: 'green' | 'yellow' | 'red' | 'unknown'; monthsUsed: number }
+export interface Pace { currency: string; day: number; current: number; average: number; ratio: number | null; status: 'green' | 'yellow' | 'red' | 'unknown'; monthsUsed: number }
 export interface Fees { year: number; total: number; byMonth: number[]; items: Array<{ id: number; title: string; amount: number; date: string; account: string }> }
 export interface Recurring { id: number; title: string; amount: number; frequency: 'monthly' | 'quarterly' | 'yearly'; dayOfMonth: number; active: boolean }
 

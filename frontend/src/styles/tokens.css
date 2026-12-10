@@ -35,7 +35,7 @@
 
   --positive: light-dark(#34C759, #30D158);
   --negative: light-dark(#FF3B30, #FF453A);
-  --warning: light-dark(#FF9500, #FF9F0A);
+  --warning: var(--accent); /* sober look: no orange; attention states use the accent */
 
   /* category palette (iOS system colors) */
   --c-red: light-dark(#FF3B30, #FF453A);

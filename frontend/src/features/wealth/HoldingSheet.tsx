@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Sheet, useSheetControls, presentSheet, toast, haptic, confirmDiscard } from '@/app';
-import { Button, TextField, Stack, Banner, formatMoney } from '@/ui';
+import { Button, TextField, Stack, Banner, Money, Delta, formatMoney, formatNumber } from '@/ui';
+import { MetricInfo } from '@/features/metrics/MetricInfo';
+import { holdingPnl } from '@/features/metrics/calc';
 import { api } from '@/lib/api';
 import { useInvalidateWealth, type Holding } from './data';
 
@@ -50,6 +52,17 @@ function HoldingSheet({ holding }: { holding: Holding }) {
           <div className="t-headline">{holding.name}</div>
           <div className="t-footnote t-label-2">{holding.isin} · ultimo prezzo {holding.lastPrice != null ? formatMoney(holding.lastPrice) : 'n/d'}</div>
         </div>
+        {Number.isFinite(q) && Number.isFinite(c) && (() => {
+          const m = holdingPnl(q, c, holding.lastPrice);
+          return (
+            <div className="t-footnote" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 16, rowGap: 6 }}>
+              <span className="t-label-2">Quote × prezzo {holding.lastPrice != null ? formatMoney(holding.lastPrice) : 'n/d'}</span><span style={{ textAlign: 'right' }}><Money value={m.value} /></span>
+              <span className="t-label-2">Costo medio</span><span style={{ textAlign: 'right' }}>{m.avgCost != null ? formatMoney(m.avgCost) : '—'} · {formatNumber(q, 2)} quote</span>
+              <span className="t-label-2">Profitto / perdita <MetricInfo metric="holding" /></span>
+              <span style={{ textAlign: 'right' }}><Money value={m.pnl} sign="always" colored />{m.pnlPct != null && <> <Delta value={m.pnlPct} /></>}</span>
+            </div>
+          );
+        })()}
         {!holding.quantityConfirmed && (
           <Banner tone="warning" title="Quote stimate" message="Inserisci le quote esatte per confermarle." />
         )}

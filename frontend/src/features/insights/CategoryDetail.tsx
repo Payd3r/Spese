@@ -6,7 +6,7 @@ import { BarChart, Button, Card, EmptyState, IconTile, Money, NavBar, Page, Row,
 import './insights.css';
 import { MONTH_SHORT, dayKey, type Tx } from './model';
 import { CardSkeleton, OfflineNote, SectionError, Section2, openMoves } from './parts';
-import { useCategories, useTransactions } from './queries';
+import { useCategories, useSummary, useTransactions } from './queries';
 
 /** /insights/category/:id[?type=income|expense] — 12-month trend + biggest movements. */
 export default function CategoryDetail({ params, query }: { params: Record<string, string>; query: URLSearchParams }) {
@@ -25,6 +25,7 @@ export default function CategoryDetail({ params, query }: { params: Record<strin
   }, []);
 
   const txq = useTransactions(start, end, { categoryId: id });
+  const sum = useSummary(start, end, start, id); // totali mensili convertiti in valuta base
   const cats = useCategories();
   const cat = cats.data?.find((c) => c.id === id);
   const list = useMemo(() => (txq.data ?? []).filter((t) => t.categoryId === id), [txq.data, id]);
@@ -32,18 +33,16 @@ export default function CategoryDetail({ params, query }: { params: Record<strin
   const name = cat?.name ?? first?.categoryName ?? 'Categoria';
 
   const calc = useMemo(() => {
-    const per = months.map((d) => ({ label: MONTH_SHORT[d.getMonth()], value: 0 }));
-    const idx = new Map(months.map((d, i) => [`${d.getFullYear()}-${d.getMonth()}`, i]));
-    for (const t of list) {
-      const d = new Date(t.transactionDate);
-      const i = idx.get(`${d.getFullYear()}-${d.getMonth()}`);
-      if (i != null) per[i].value += t.amount;
-    }
+    const by = new Map((sum.data?.monthly ?? []).map((m) => [m.key, m]));
+    const per = months.map((d) => {
+      const m = by.get(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+      return { label: MONTH_SHORT[d.getMonth()], value: (type === 'income' ? m?.income : m?.expense) ?? 0 };
+    });
     const total = per.reduce((n, p) => n + p.value, 0);
     const active = per.filter((p) => p.value > 0).length;
     const top = [...list].sort((a, b) => b.amount - a.amount).slice(0, 10);
     return { per, total, avg: active ? total / active : 0, top };
-  }, [list, months]);
+  }, [list, months, sum.data, type]);
 
   return (
     <Page onRefresh={() => qc.refetchQueries({ queryKey: ['insights'] })} aria-label={`Dettaglio ${name}`}>
@@ -63,8 +62,8 @@ export default function CategoryDetail({ params, query }: { params: Record<strin
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
                     <IconTile icon={cat?.icon || first?.categoryIcon || 'Tag'} color={cat?.color ?? first?.categoryColor} seed={id} />
                     <div style={{ minWidth: 0 }}>
-                      <Money value={calc.total} className="t-title2" />
-                      <div className="t-footnote t-label-2">media {formatMoney(calc.avg, { trim: true })} / mese attivo</div>
+                      <Money value={calc.total} currency={sum.data?.currency} className="t-title2" />
+                      <div className="t-footnote t-label-2">media {formatMoney(calc.avg, { currency: sum.data?.currency, trim: true })} / mese attivo</div>
                     </div>
                   </div>
                   <BarChart data={calc.per} height={120} tone={type === 'income' ? 'positive' : 'accent'} highlight={11}
@@ -75,7 +74,7 @@ export default function CategoryDetail({ params, query }: { params: Record<strin
             <Section title="Movimenti principali">
               {calc.top.map((t) => (
                 <Row key={t.id} title={t.title} subtitle={formatDate(dayKey(t) + 'T12:00:00', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  value={<Money value={t.amount} />} accessory="chevron" onClick={() => nav.push(`/moves/${t.id}`)} />
+                  value={<Money value={t.amount} currency={t.accountCurrency} />} accessory="chevron" onClick={() => nav.push(`/moves/${t.id}`)} />
               ))}
             </Section>
             <div className="ins-pad" style={{ marginBottom: 24 }}>

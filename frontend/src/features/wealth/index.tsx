@@ -3,20 +3,22 @@ import { useMemo, useState } from 'react';
 import { useNav, useOnline, useScreenActive, toast, haptic } from '@/app';
 import {
   Page, NavBar, Section, Row, Button, IconButton, IconTile, Segmented, Money, Delta, LineChart, DonutChart, Skeleton, SkeletonRows,
-  EmptyState, Banner, Badge, formatMoney, formatDate, formatNumber,
+  EmptyState, Banner, Badge, formatMoney, formatDate, formatNumber, formatPercent,
 } from '@/ui';
 import { api } from '@/lib/api';
 import {
   useOverview, useHistory, useWealthAccounts, useWealthSettings, useInvalidateWealth, num, type Holding, type HistoryPoint, type Overview,
 } from './data';
 import { openHolding } from './HoldingSheet';
+import { MetricInfo } from '@/features/metrics/MetricInfo';
+import { seriesDelta, withLivePoint } from '@/features/metrics/calc';
 import { openWealthSettings } from './SettingsSheet';
 
 type Range = '1M' | '3M' | '6M' | '1A' | 'ALL';
 const RANGE_DAYS: Record<Range, number> = { '1M': 30, '3M': 90, '6M': 180, '1A': 365, ALL: 36500 };
 const RANGES = (['1M', '3M', '6M', '1A', 'ALL'] as Range[]).map((r) => ({ value: r, label: r === 'ALL' ? 'Tutto' : r }));
 
-function sliceRange(h: HistoryPoint[], range: Range): HistoryPoint[] {
+function sliceRange<T extends { date: string }>(h: T[], range: Range): T[] {
   if (range === 'ALL' || !h.length) return h;
   const from = Date.now() - RANGE_DAYS[range] * 86400_000;
   const out = h.filter((p) => new Date(p.date).getTime() >= from);
@@ -26,24 +28,27 @@ function sliceRange(h: HistoryPoint[], range: Range): HistoryPoint[] {
 function Hero({ data, history, loadingHistory }: { data: Overview; history: HistoryPoint[]; loadingHistory: boolean }) {
   const [range, setRange] = useState<Range>('3M');
   const cur = data.currency || 'EUR';
-  const pts = useMemo(() => sliceRange(history, range), [history, range]);
+  // l'ultimo punto è il valore live mostrato in alto (gli snapshot sono 1 al giorno): numero e grafico coincidono
+  const live = useMemo(() => withLivePoint(history, (date) => ({ date, netWorth: data.netWorth }) as HistoryPoint), [history, data.netWorth]);
+  const pts = useMemo(() => sliceRange(live, range), [live, range]);
   const values = useMemo(() => pts.map((p) => p.netWorth), [pts]);
   const labels = useMemo(() => pts.map((p) => formatDate(p.date, { day: 'numeric', month: 'short', year: 'numeric' })), [pts]);
   const fmt = useMemo(() => (v: number) => formatMoney(v, { currency: cur, trim: true }), [cur]);
   const first = values[0], last = values[values.length - 1];
-  const d = values.length > 1 ? last - first : 0;
-  const dPct = values.length > 1 && first ? d / Math.abs(first) : 0;
-  const d24 = values.length > 1 ? values[values.length - 1] - values[values.length - 2] : 0;
+  const span = seriesDelta(pts.map((p) => ({ date: p.date, value: p.netWorth })));
+  const prevDay = seriesDelta(pts.slice(-2).map((p) => ({ date: p.date, value: p.netWorth })));
+  // se lo storico copre meno dell'intervallo scelto lo diciamo (es. «in 4 giorni», non «in 3M»)
+  const spanLabel = !span ? '' : range === 'ALL' || span.days < RANGE_DAYS[range] * 0.9 ? `in ${span.days} ${span.days === 1 ? 'giorno' : 'giorni'}` : `in ${range}`;
 
   return (
     <>
       <section className="wl-hero" aria-label="Patrimonio netto">
-        <div className="t-footnote t-label-2">Patrimonio netto</div>
+        <div className="t-footnote t-label-2">Patrimonio netto <MetricInfo metric="netWorth" /></div>
         <Money hero value={data.netWorth} currency={cur} />
-        {values.length > 1 && (
+        {span && (
           <div className="wl-deltas">
-            <span><Delta value={d24} mode="money" currency={cur} /> <span className="t-footnote t-label-2">ultimo agg.</span></span>
-            <span><Delta value={dPct} /> <span className="t-footnote t-label-2">{range === 'ALL' ? 'dall’inizio' : `in ${range}`}</span></span>
+            {prevDay && prevDay.days > 0 && <span><Delta value={prevDay.delta} mode="money" currency={cur} /> <span className="t-footnote t-label-2">{prevDay.days === 1 ? 'rispetto a ieri' : `in ${prevDay.days} giorni`}</span></span>}
+            <span><Delta value={span.delta} mode="money" currency={cur} />{span.pct != null && <> <Delta value={span.pct} /></>} <span className="t-footnote t-label-2">{spanLabel}</span></span>
           </div>
         )}
       </section>
@@ -70,7 +75,7 @@ function HoldingRow({ h }: { h: Holding }) {
       subtitle={`${formatNumber(h.quantity, 2)} quote · ${h.lastPrice != null ? formatMoney(h.lastPrice) : 'prezzo n/d'}${h.quantityConfirmed ? '' : ' · stima'}`}
       accessory="chevron"
       onClick={() => openHolding(h)}
-      aria-label={`${h.name}, ${formatMoney(h.value)}, profitto ${h.pnlPct}%`}
+      aria-label={`${h.name}, ${formatMoney(h.value)}, profitto o perdita ${formatMoney(h.pnl, { sign: 'always' })}, ${formatPercent(h.pnlPct / 100, 1, true)}`}
       value={
         <span className="wl-val">
           <Money value={h.value} style={LABEL} />
@@ -148,16 +153,23 @@ export default function Wealth() {
             </div>
           </Section>
 
-          <Section title="Investimenti" footer={unconfirmed > 0 ? `${unconfirmed === 1 ? '1 posizione ha' : `${unconfirmed} posizioni hanno`} quote stimate: tocca per inserire quelle esatte.` : undefined}>
+          <Section title="Investimenti" action={<MetricInfo metric="investments" />}
+            footer={unconfirmed > 0 ? `${unconfirmed === 1 ? '1 posizione ha' : `${unconfirmed} posizioni hanno`} quote stimate: tocca per inserire quelle esatte.` : undefined}>
             {data.holdings.length === 0
               ? <Row title="Nessuna posizione" subtitle="Le posizioni compariranno qui." />
               : data.holdings.map((h) => <HoldingRow key={h.id} h={h} />)}
-            <Row title="Valore di mercato" value={<Money value={data.fineco.value} currency={cur} />} subtitle={`Versato ${formatMoney(data.fineco.netInvested, { currency: cur, trim: true })}`}>
-              <span className="t-footnote"><Delta value={data.fineco.netInvested ? data.fineco.pnl / data.fineco.netInvested : 0} /> <Money value={data.fineco.pnl} currency={cur} sign="always" colored className="t-footnote" /></span>
+            {data.holdings.length > 0 && <Row title="ETF" subtitle="Quote × ultimo prezzo" value={<Money value={data.fineco.etfValue} currency={cur} style={LABEL} />} />}
+            {(data.fineco.cashResidual > 0 || data.fineco.unallocated > 0) && (
+              <Row title="Liquidità residua e non allocato" subtitle="Valutati al costo" value={<Money value={data.fineco.cashResidual + data.fineco.unallocated} currency={cur} style={LABEL} />} />
+            )}
+            <Row title="Totale investimenti" value={<Money value={data.fineco.value} currency={cur} style={LABEL} />} subtitle={`Versato ${formatMoney(data.fineco.netInvested, { currency: cur, trim: true })}`}>
+              <span className="t-footnote">
+                {data.fineco.netInvested > 0 && <Delta value={data.fineco.pnl / data.fineco.netInvested} />} <Money value={data.fineco.pnl} currency={cur} sign="always" colored className="t-footnote" />
+              </span>
             </Row>
           </Section>
 
-          <Section title="Conti di liquidità">
+          <Section title="Conti di liquidità" action={<MetricInfo metric="liquidity" />}>
             {accounts.isLoading ? <SkeletonRows count={2} />
               : liquidity.length === 0 ? <Row title="Nessun conto" subtitle="Aggiungi un conto da Altro › Conti." />
               : liquidity.map((a) => (
@@ -168,8 +180,8 @@ export default function Wealth() {
           </Section>
 
           {data.receivables > 0 && (
-            <Section title="Prestiti da riavere">
-              <Row leading={<IconTile icon="HandCoins" color="orange" />} title="Da riavere" subtitle="Prestiti attivi non restituiti" accessory="chevron"
+            <Section title="Prestiti da riavere" action={<MetricInfo metric="receivables" />}>
+              <Row leading={<IconTile icon="HandCoins" color="orange" />} title="Da riavere" subtitle="Capitale meno rimborsi, prestiti attivi" accessory="chevron"
                 value={<Money value={data.receivables} currency={cur} style={LABEL} />} onClick={() => nav.push('/more/loans')} />
             </Section>
           )}

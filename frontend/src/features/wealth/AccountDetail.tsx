@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNav, useRoute, useOnline } from '@/app';
 import { Page, NavBar, Section, Row, Button, IconTile, Money, Skeleton, SkeletonRows, EmptyState, Banner, Badge, formatDayRelative, formatMoney } from '@/ui';
 import { api } from '@/lib/api';
+import { MetricInfo } from '@/features/metrics/MetricInfo';
 import { openReconcile } from './ReconcileSheet';
 import { useInvalidateWealth, type WealthAccount } from './data';
 
@@ -51,7 +52,7 @@ export default function AccountDetail() {
       ) : (
         <>
           <section className="wl-hero" aria-label="Saldo">
-            <div className="t-footnote t-label-2">Saldo</div>
+            <div className="t-footnote t-label-2">{a?.kind === 'investment' ? 'Capitale versato' : 'Saldo'} <MetricInfo metric="accountBalance" /></div>
             {a ? <Money hero value={a.balance} currency={cur} /> : <Skeleton width={220} height={52} radius={12} />}
             <div className="wl-hero-actions">
               <Button variant="tinted" size="medium" disabled={!a || !online} onClick={() => a && openReconcile(a.id, { name: a.name, currency: a.currency, balance: a.balance })}>Riconcilia saldo</Button>

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Section, TextField, SelectRow, Button, Avatar, Stack } from '@/ui';
 import { toast, haptic, actionSheet } from '@/app';
 import { api } from '@/lib/api';
-import { setCachedUser } from '@/lib/authStorage';
 import { useAuth } from '@/contexts/AuthContext';
 import { SubPage } from './shared';
 import { errMsg } from './api';
@@ -10,7 +9,7 @@ import { errMsg } from './api';
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'CNY', 'INR', 'SEK', 'NOK', 'DKK', 'PLN', 'TRY', 'MXN', 'BRL', 'ZAR', 'AED', 'SAR', 'RUB'];
 
 export default function ProfilePage() {
-  const { user, email } = useAuth();
+  const { user, email, updateUser } = useAuth();
   const [name, setName] = useState(user?.name ?? '');
   const [currency, setCurrency] = useState(user?.defaultCurrency || 'EUR');
   const [busy, setBusy] = useState(false);
@@ -25,7 +24,7 @@ export default function ProfilePage() {
     setBusy(true); setError(null);
     try {
       const { data } = await api.auth.updateProfile({ name: name.trim() || undefined, defaultCurrency: currency });
-      if (user) setCachedUser({ ...user, name: data.name, defaultCurrency: data.defaultCurrency });
+      updateUser({ name: data.name, defaultCurrency: data.defaultCurrency });
       haptic('success'); toast.success('Profilo aggiornato');
     } catch (e) { haptic('error'); setError(errMsg(e)); }
     setBusy(false);

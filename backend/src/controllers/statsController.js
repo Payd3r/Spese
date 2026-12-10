@@ -1,5 +1,6 @@
 import pool from '../config/database.js';
 import { convertCurrency } from '../services/currencyService.js';
+import { calendarRange } from '../services/metrics.js';
 
 export const getCategoryStats = async (req, res, next) => {
   try {
@@ -88,28 +89,12 @@ export const getDashboardStats = async (req, res, next) => {
     const defaultCurrency = req.user.default_currency;
     const { period = 'month', type = 'expense' } = req.query; // day, week, month, year and income/expense
 
-    // Calculate date range matching frontend logic exactly
-    const now = new Date(); // This matches 'now' in frontend
-    let startDate = new Date(now);
-    let endDate = new Date(now);
-
-    switch (period) {
-      case 'day':
-        startDate.setHours(0, 0, 0, 0);
-        endDate.setHours(23, 59, 59, 999);
-        break;
-      case 'week':
-        startDate.setDate(now.getDate() - 7);
-        break;
-      case 'year':
-        startDate = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
-        break;
-      case 'month':
-      default:
-        // Frontend uses 28 days for 'month' view (4 weeks)
-        startDate.setDate(now.getDate() - 28);
-        break;
-    }
+    // Intervalli di CALENDARIO fino a oggi: giorno = oggi, settimana = da lunedi', mese = dal 1, anno = dal 1 gennaio.
+    const now = new Date();
+    const range = calendarRange(period, now);
+    const [sy, sm, sd] = range.start.split('-').map(Number);
+    const startDate = new Date(sy, sm - 1, sd, 0, 0, 0, 0);
+    const endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
 
     // Get all accounts with their balances
     const accountsResult = await pool.query(
@@ -214,7 +199,7 @@ export const getDashboardStats = async (req, res, next) => {
       })
     );
 
-    // Get all-time spending/income by category across the whole database
+    // Spesa/entrate per categoria nel PERIODO selezionato (prima: da sempre)
     const categoryStatsResult = await pool.query(
       `SELECT 
         c.id,
@@ -228,6 +213,7 @@ export const getDashboardStats = async (req, res, next) => {
        LEFT JOIN transactions t ON t.category_id = c.id 
          AND t.user_id = $1 
          AND t.type = $2
+         AND t.transaction_date >= $4 AND t.transaction_date <= $5
        LEFT JOIN accounts a ON t.account_id = a.id
        WHERE (c.user_id = $1 OR c.is_system = true)
          AND c.type = $2
@@ -235,7 +221,7 @@ export const getDashboardStats = async (req, res, next) => {
          AND c.name NOT IN ('Trasferimento', 'Prestito', 'Restituzione prestito')
        GROUP BY c.id, c.name, c.icon, c.color, c.type, a.currency
        ORDER BY total DESC, c.name ASC`,
-      [userId, type, defaultCurrency]
+      [userId, type, defaultCurrency, startDate, endDate]
     );
 
     // Aggregate categories and convert to default currency

@@ -40,17 +40,22 @@ function scroller(el: HTMLElement): HTMLElement | null {
 }
 
 /** Custom replacement for Safari's auto-scroll: keep the field fully visible above the keyboard. */
-export function scrollFocusedIntoView(el: HTMLElement | null = document.activeElement as HTMLElement | null) {
+export function scrollFocusedIntoView(el: HTMLElement | null = document.activeElement as HTMLElement | null, force = false) {
   if (!el || !isTextField(el)) return;
   const sc = scroller(el);
   if (!sc) return;
   const vv = window.visualViewport;
-  const bottomLimit = (vv ? vv.offsetTop + vv.height : window.innerHeight) - (state.get().field ? 44 : 0) - 12;
+  const vvBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
   const r = el.getBoundingClientRect();
   const sr = sc.getBoundingClientRect();
-  const top = Math.max(sr.top, 0) + 12;
-  if (r.bottom > bottomLimit) sc.scrollBy({ top: r.bottom - bottomLimit + 8, behavior: 'smooth' });
-  else if (r.top < top) sc.scrollBy({ top: r.top - top, behavior: 'smooth' });
+  // a sheet still sliding in has its content off-screen: don't scroll toward it (the delayed retries handle the settled layout)
+  const sheet = sc.closest('.nv-sheet');
+  if (!force && sheet && r.top > vvBottom + 40 && sheet.getBoundingClientRect().top > window.innerHeight * 0.15) return;
+  // visible band = scroller box (already ends above a sticky footer) clipped by the keyboard
+  const bottomLimit = Math.min(vvBottom, sr.bottom) - 12;
+  const topLimit = Math.max(sr.top, 0) + 12;
+  if (r.bottom > bottomLimit) sc.scrollBy({ top: r.bottom - bottomLimit, behavior: 'smooth' });
+  else if (r.top < topLimit) sc.scrollBy({ top: r.top - topLimit, behavior: 'smooth' });
 }
 
 function fields(from: HTMLElement): HTMLElement[] {
@@ -66,7 +71,7 @@ export function focusSibling(dir: 1 | -1) {
   const next = list[list.indexOf(a) + dir];
   if (!next) return false;
   focusNoScroll(next);
-  scrollFocusedIntoView(next);
+  scrollFocusedIntoView(next, true);
   return true;
 }
 export function hasSibling(dir: 1 | -1) {
@@ -87,7 +92,8 @@ export function installKeyboard() {
     const top = vv ? vv.offsetTop : 0;
     const kb = Math.max(0, Math.round(window.innerHeight - h - top));
     const open = kb > 100;
-    const field = open && isTextField(document.activeElement);
+    // iOS draws its own form-assistant bar (^ v Fine) above the keyboard: a custom accessory would duplicate it
+    const field = false;
     root.style.setProperty('--vv-h', `${Math.round(h)}px`);
     root.style.setProperty('--vv-top', `${Math.round(top)}px`);
     root.style.setProperty('--kb-h', `${open ? kb : 0}px`);
@@ -96,6 +102,8 @@ export function installKeyboard() {
     const s = state.get();
     if (s.open !== open || s.height !== kb || s.field !== field) state.set({ open, height: open ? kb : 0, field });
     if (top || window.scrollY) window.scrollTo(0, 0);
+    // keyboard (re)sized under a focused field: keep it above the keyboard/footer
+    if (open && isTextField(document.activeElement)) scrollFocusedIntoView(document.activeElement as HTMLElement);
   };
   const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
 

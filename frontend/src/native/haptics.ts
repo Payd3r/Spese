@@ -20,6 +20,7 @@ function ensure() {
   input.type = 'checkbox';
   input.setAttribute('switch', '');
   input.tabIndex = -1;
+  input.addEventListener('focus', () => input.blur());
   label.appendChild(input);
   document.body.appendChild(label);
   return label;

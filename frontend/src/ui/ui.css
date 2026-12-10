@@ -33,6 +33,7 @@
 .ui-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-row-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-row-value { flex: none; max-width: 55%; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-row-value > .tabular:not(.t-positive):not(.t-negative) { color: var(--label); }
 .ui-row-acc { flex: none; display: flex; align-items: center; }
 .ui-row-chev { color: var(--label-3); margin-right: -4px; }
 .ui-row-check { color: var(--accent); }
@@ -114,8 +115,9 @@
 .ui-badge-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--label-3); }
 .ui-badge-dot.tone-accent { background: var(--accent); } .ui-badge-dot.tone-positive { background: var(--positive); }
 .ui-badge-dot.tone-negative { background: var(--negative); } .ui-badge-dot.tone-warning { background: var(--warning); }
-.ui-tile { display: inline-flex; flex: none; align-items: center; justify-content: center; background: var(--tile, var(--c-gray)); color: #fff; }
-.ui-tile.is-soft { background: color-mix(in srgb, var(--tile) 18%, transparent); color: var(--tile); }
+/* monochrome tiles: the per-item color (category/account) is intentionally ignored; color lives only in charts/legends */
+.ui-tile { display: inline-flex; flex: none; align-items: center; justify-content: center; background: var(--fill-3); color: var(--label-2); }
+.ui-tile.is-soft { background: var(--fill-3); color: var(--label-2); }
 .ui-progress { width: 100%; border-radius: 99px; background: var(--fill-3); overflow: hidden; }
 .ui-progress > span { display: block; height: 100%; border-radius: 99px; transition: width var(--dur-3) var(--ease-out); }
 .ui-ring { position: relative; flex: none; }
