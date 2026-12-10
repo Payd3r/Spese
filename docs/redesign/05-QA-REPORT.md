@@ -80,3 +80,19 @@ Oggi: liquidità 13.919,71; mese 1-10 dic spese 341,85, entrate 156,95, netto -1
 - Versione mostrata in Info "2.0 (build)" senza patch; Server 2.0.7 finché il backend non è ridistribuito.
 - Un form di Riconcilia (manage) e uno (wealth) duplicati: unificare.
 - Non verificato a mano: tastiera nel solo sheet Riconcilia (manage) e prompt di salvataggio password di iOS (non toccabile da remoto).
+
+---
+
+# Round 3 (build 2.0.11)
+
+Fatto:
+- Deploy 2.0.11 (NavBar con `trailing` sulla riga del titolo large), applicato sul telefono via UpdateSheet (bundle BqWf2NZm).
+- Movimenti (3 tasti: sync, filtri, selezione): tasti 44x44 sulla stessa riga del titolo, centrati verticalmente (dy 0), titolo non troncato, bordo destro a 383/393. Screenshot reale ok. Oggi/Conti: un tasto 44x44, dy 0.
+- DB di produzione ripristinato da `backups/pre_redesign_20261209_2150.sql.dump` (backend fermato durante il restore): verificato 1218 movimenti / 6 conti / 17 categorie / 1 utente. Password di test non più presente.
+
+Non completato (chiusura anticipata richiesta dal coordinatore):
+- Controllo allineamento tasti su tutte le sottopagine e con titoli lunghi: lo script automatico ha misurato sempre la stessa pagina (script di test, non l'app); da rifare a mano.
+- Riduzione dei testi (sottotitoli, footer, descrizioni): non eseguita.
+- Misura posizione/altezza all'apertura di ogni sheet (con/senza tastiera): non eseguita; in round 1-2 sheet auto/medium/large verificati a vista (InstallSheet, Push, UpdateSheet compatti con sfondo visibile).
+- Audit skeleton/loader/errori con rete lenta: non eseguito.
+- Durante i test due sheet sono rimasti aperti dopo uno script interrotto (inert sul root): risolto con reload, da tenere d'occhio come possibile fragilità se l'utente interrompe a metà.

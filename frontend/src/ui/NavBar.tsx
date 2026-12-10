@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useScrollRoot } from './Page';
 import { Icon } from './Icon';
 import { cx } from './lib/cx';
@@ -28,6 +28,7 @@ export function NavBar({ title, subtitle, large = true, leading, trailing, back,
   const root = useScrollRoot();
   const barRef = useRef<HTMLElement>(null);
   const bigRef = useRef<HTMLDivElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     const bar = barRef.current, big = bigRef.current;
@@ -40,6 +41,7 @@ export function NavBar({ title, subtitle, large = true, leading, trailing, back,
       bar.style.setProperty('--nb-t', String(clamp((st - 28) / 14)));
       bar.style.setProperty('--nb-bg', String(clamp((st - 12) / 16)));
       big?.style.setProperty('--nb-lt', String(1 - clamp((st - 6) / 30)));
+      setCollapsed(st > 34);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
     update();
@@ -60,12 +62,15 @@ export function NavBar({ title, subtitle, large = true, leading, trailing, back,
         <div className="ui-navbar-row">
           <div className="ui-navbar-side ui-navbar-lead">{lead}</div>
           <div className="ui-navbar-title t-headline t-truncate" aria-hidden={large}>{title}</div>
-          <div className="ui-navbar-side ui-navbar-trail">{trailing}</div>
+          <div className="ui-navbar-side ui-navbar-trail">{(!large || collapsed) && trailing}</div>
         </div>
       </header>
       {large && (
         <div ref={bigRef} className="ui-largetitle">
-          <h1 className="t-large-title t-truncate">{title}</h1>
+          <div className="ui-largetitle-row">
+            <h1 className="t-large-title t-truncate">{title}</h1>
+            {trailing && !collapsed && <div className="ui-largetitle-actions">{trailing}</div>}
+          </div>
           {subtitle && <div className="t-subhead t-label-2">{subtitle}</div>}
           {search && <div className="ui-largetitle-search">{search}</div>}
         </div>

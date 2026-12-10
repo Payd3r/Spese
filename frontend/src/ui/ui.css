@@ -12,6 +12,9 @@
 .ui-navbar-trail { justify-content: flex-end; }
 .ui-nav-back { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--accent); margin-left: -6px; }
 .ui-largetitle { padding: 0 var(--page-x) 8px; opacity: var(--nb-lt, 1); }
+.ui-largetitle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ui-largetitle-row > h1 { flex: 1; min-width: 0; }
+.ui-largetitle-actions { display: flex; align-items: center; gap: 4px; flex: none; margin-right: -6px; }
 .ui-largetitle-search { margin-top: 8px; }
 
 /* ===== Section / List / Row ===== */
