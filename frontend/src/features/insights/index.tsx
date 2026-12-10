@@ -4,7 +4,7 @@ import { nav, SyncIndicator } from '@/app';
 import { useOnline } from '@/native';
 import {
   BarChart, Button, Card, Delta, DonutChart, EmptyState, Heatmap, IconButton, IconTile, Money, NavBar, Page, ProgressBar,
-  Ring, Row, Section, Segmented, Skeleton, categoryToken, formatMoney, formatNumber, formatPercent, toISODate,
+  Ring, Row, Section, Segmented, Skeleton, seriesColor, formatMoney, formatNumber, formatPercent, toISODate,
 } from '@/ui';
 import { MetricInfo } from '@/features/metrics/MetricInfo';
 import { paceCopy, pctChange, rangeLabel } from '@/features/metrics/calc';
@@ -60,10 +60,10 @@ export default function Insights() {
   const pts = rate != null && prevRate != null ? Math.round((rate - prevRate) * 100) : null;
 
   const slices = useMemo(() => {
-    const top = data.cats.slice(0, 6);
-    const rest = data.cats.slice(6).reduce((n, c) => n + c.amount, 0);
-    const out = top.map((c) => ({ label: c.name, value: c.amount, color: `var(--c-${categoryToken(c.color, c.id)})` }));
-    if (rest > 0) out.push({ label: 'Altre', value: rest, color: 'var(--c-gray)' });
+    const top = data.cats.slice(0, 5);
+    const rest = data.cats.slice(5).reduce((n, c) => n + c.amount, 0);
+    const out = top.map((c) => ({ label: c.name, value: c.amount }));
+    if (rest > 0) out.push({ label: 'Altre', value: rest, color: seriesColor(5) });
     return out;
   }, [data.cats]);
 
@@ -178,7 +178,7 @@ export default function Insights() {
                 {forecast.isLoading ? <CardSkeleton h={64} /> : forecast.data ? (
                   <Card>
                     <div className="t-footnote t-label-2">Liquidità stimata a fine mese</div>
-                    <Money value={forecast.data.projected} colored className="t-title1" currency={forecast.data.currency} />
+                    <Money value={forecast.data.projected} className="t-title1" currency={forecast.data.currency} />
                     <div className="t-footnote t-label-2" style={{ marginTop: 4 }}>
                       Oggi {formatMoney(forecast.data.liquidity, { trim: true })} − ricorrenti in arrivo {formatMoney(forecast.data.remainingRecurring, { trim: true })}
                     </div>

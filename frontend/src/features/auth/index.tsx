@@ -119,7 +119,7 @@ export default function Login() {
             <>
               {hasPassword && <div className="auth-or t-footnote t-label-2" aria-hidden><span>oppure</span></div>}
               <Button fullWidth variant={hasPassword ? 'tinted' : 'primary'} disabled={busy}
-                leading={<Icon name="Fingerprint" size={20} />} onClick={passkey}>
+                leading={<Icon name="ScanFace" size={20} />} onClick={passkey}>
                 Accedi con Face ID
               </Button>
             </>

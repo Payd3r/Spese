@@ -34,10 +34,17 @@ export function categoryColor(color?: string | null, seed?: string | number): st
   return `var(--c-${categoryToken(color, seed)})`;
 }
 
-/** i-th color of the palette for series (donut etc.), skips gray. */
+/** i-th color of a sober series scale: accent tints first, then neutral greys (max 6 distinguishable tones). */
+const SERIES = [
+  'var(--accent)',
+  'color-mix(in srgb, var(--accent) 58%, transparent)',
+  'color-mix(in srgb, var(--accent) 32%, transparent)',
+  'color-mix(in srgb, var(--label) 46%, transparent)',
+  'color-mix(in srgb, var(--label) 28%, transparent)',
+  'color-mix(in srgb, var(--label) 14%, transparent)',
+];
 export function seriesColor(i: number): string {
-  const order: CategoryToken[] = ['blue', 'orange', 'green', 'purple', 'pink', 'teal', 'yellow', 'indigo', 'red', 'mint', 'cyan', 'brown'];
-  return `var(--c-${order[i % order.length]})`;
+  return SERIES[Math.min(i, SERIES.length - 1)];
 }
 
 export const ACCENTS = ['blue', 'green', 'orange', 'purple', 'pink'] as const;

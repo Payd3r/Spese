@@ -6,7 +6,7 @@ import {
   Wind, Wrench, Zap, HandCoins, ArrowLeftRight, MoreHorizontal, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Check, X, Plus, Minus,
   XCircle, Info, AlertTriangle, AlertCircle, CheckCircle2, Inbox, Repeat, RefreshCw, Filter, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpRight,
   ArrowDownRight, ArrowDownLeft, ArrowUpLeft, Trash2, Pencil, Copy, Share, Lock, Unlock, Eye, EyeOff, User, Users, Wifi, WifiOff,
-  BarChart3, PieChart, LineChart as LineChartIcon, Sparkles, Bot, Landmark as Bank, CircleHelp, Circle, Folder, Link, Fingerprint, KeyRound, LogOut,
+  BarChart3, PieChart, LineChart as LineChartIcon, Sparkles, Bot, Landmark as Bank, CircleHelp, Circle, Folder, Link, Fingerprint, ScanFace, KeyRound, LogOut,
   CalendarDays, Hash, ListFilter, Upload, Download, Ellipsis, MoreVertical, Smile, FileText, Percent, Coins, Scale, Shield, ShieldCheck,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -20,7 +20,7 @@ export const ICONS: Record<string, LucideIcon> = {
   Wind, Wrench, Zap, HandCoins, ArrowLeftRight, MoreHorizontal, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Check, X, Plus, Minus,
   XCircle, Info, AlertTriangle, AlertCircle, CheckCircle2, Inbox, Repeat, RefreshCw, Filter, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpRight,
   ArrowDownRight, ArrowDownLeft, ArrowUpLeft, Trash2, Pencil, Copy, Share, Lock, Unlock, Eye, EyeOff, User, Users, Wifi, WifiOff,
-  BarChart3, PieChart, Sparkles, Bot, CircleHelp, Circle, Folder, Link, Fingerprint, KeyRound, LogOut, CalendarDays, Hash, ListFilter,
+  BarChart3, PieChart, Sparkles, Bot, CircleHelp, Circle, Folder, Link, Fingerprint, ScanFace, KeyRound, LogOut, CalendarDays, Hash, ListFilter,
   Upload, Download, Ellipsis, MoreVertical, Smile, FileText, Percent, Coins, Scale, Shield, ShieldCheck, LineChart: LineChartIcon,
   Bank, HelpCircle: CircleHelp, Edit: Pencil, Trash: Trash2, Loader: RefreshCw, Sync: RefreshCw,
 };

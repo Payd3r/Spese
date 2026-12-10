@@ -45,7 +45,7 @@ export interface DeltaProps {
 export function Delta({ value, mode = 'percent', currency = 'EUR', inverse, className }: DeltaProps) {
   const up = value > 0, flat = Math.abs(value) < 1e-9;
   const good = inverse ? !up : up;
-  const txt = mode === 'percent' ? formatPercent(Math.abs(value), 1) : formatMoney(Math.abs(value), { currency, sign: 'never' });
+  const txt = mode === 'percent' ? (Math.abs(value) >= 10 ? '>1.000%' : formatPercent(Math.abs(value), 1)) : formatMoney(Math.abs(value), { currency, sign: 'never' });
   return (
     <span className={cx('ui-delta t-footnote tabular', flat ? 't-label-2' : good ? 't-positive' : 't-negative', className)} aria-label={`${flat ? 'invariato' : up ? 'in aumento' : 'in calo'} ${txt}`}>
       {!flat && <Icon name={up ? 'ArrowUpRight' : 'ArrowDownRight'} size={13} strokeWidth={2.5} />}

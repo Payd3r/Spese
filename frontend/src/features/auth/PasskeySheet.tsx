@@ -37,7 +37,7 @@ function PasskeySheet() {
       }
     >
       <div style={{ display: 'grid', justifyItems: 'center', gap: 12, textAlign: 'center', padding: '12px 24px 8px' }}>
-        <IconTile icon="Fingerprint" size={64} />
+        <IconTile icon="ScanFace" size={64} />
         <p className="t-body t-label-2" style={{ margin: 0 }}>
           Accedi la prossima volta con un tocco, senza digitare la password. Puoi cambiarlo in Altro, Sicurezza.
         </p>

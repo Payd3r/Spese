@@ -1,3 +1,4 @@
+import { friendlyError } from '@/app/sheets/SyncSheet';
 import { useState } from 'react';
 import { Section, Row, Button, Badge, Spinner, Icon } from '@/ui';
 import { nav, openSyncSheet, toast, haptic, useOnline } from '@/app';
@@ -43,7 +44,7 @@ export default function SyncPage() {
           <Section title="Banche" footer="Lo stato è solo in lettura: la sincronizzazione bancaria si avvia da Banche.">
             {data.banks?.length ? data.banks.map((s) => (
               <Row key={s.id} leading={<Tile icon="Landmark" color="indigo" />} title={s.aspsp_name}
-                subtitle={s.last_sync_error ? <span className="st-err">{s.last_sync_error}</span> : undefined} value={ago(s.last_sync_at)} />
+                subtitle={s.last_sync_error ? <span className="st-err">{friendlyError(s.last_sync_error)}</span> : undefined} value={ago(s.last_sync_at)} />
             )) : <Row title={data.banks ? 'Nessuna banca collegata' : 'Stato non disponibile'} />}
             <Row title="Gestisci banche" accessory="chevron" onClick={() => nav.push('/more/banks')} />
           </Section>

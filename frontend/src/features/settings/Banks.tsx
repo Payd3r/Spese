@@ -1,3 +1,4 @@
+import { friendlyError } from '@/app/sheets/SyncSheet';
 import { createElement, useMemo, useState } from 'react';
 import { Section, Row, Button, Chip, SearchField, Badge, Spinner, EmptyState, InlineError, Icon } from '@/ui';
 import { Sheet, presentSheet, useSheetControls, toast, haptic, actionSheet, confirm, useOnline } from '@/app';
@@ -78,7 +79,7 @@ export default function Banks() {
   const onSession = async (s: BankSession) => {
     const id = await actionSheet({
       title: s.aspsp_name,
-      message: s.last_sync_error ? `Ultimo errore: ${s.last_sync_error}` : undefined,
+      message: s.last_sync_error ? `Ultimo errore: ${friendlyError(s.last_sync_error)}` : undefined,
       actions: [
         { id: 'renew', label: 'Rinnova consenso', icon: <Icon name="RefreshCw" size={18} /> },
         { id: 'del', label: 'Elimina collegamento', icon: <Icon name="Trash2" size={18} />, destructive: true },

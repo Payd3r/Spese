@@ -3,6 +3,8 @@ version: '3.8'
 services:
   # PostgreSQL Database
   db:
+    mem_limit: 512m
+    memswap_limit: 512m
     image: postgres:16-alpine
     container_name: tracking-spese-db
     restart: unless-stopped
@@ -22,6 +24,8 @@ services:
 
   # Backend API
   backend:
+    mem_limit: 512m
+    memswap_limit: 512m
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -51,6 +55,9 @@ services:
       PUBLIC_KEY_KRAKEN: ${PUBLIC_KEY_KRAKEN:-}
       PRIVATE_KEY_KRAKEN: ${PRIVATE_KEY_KRAKEN:-}
       WEBHOOK_API_KEY: ${WEBHOOK_API_KEY:-}
+      APP_VERSION: ${APP_VERSION:-2.0.0}
+      BUILD_TIME: ${BUILD_TIME:-}
+      GIT_COMMIT: ${GIT_COMMIT:-}
     volumes:
       - ./e83dda61-4521-4f88-883d-bcc5792f6f4b.pem:/app/secrets/e83dda61-4521-4f88-883d-bcc5792f6f4b.pem:ro
     networks:
@@ -64,6 +71,8 @@ services:
 
   # Frontend (React + Nginx)
   frontend:
+    mem_limit: 512m
+    memswap_limit: 512m
     build:
       context: .
       dockerfile: frontend/Dockerfile
@@ -79,6 +88,8 @@ services:
 
   # Nginx Reverse Proxy
   nginx:
+    mem_limit: 512m
+    memswap_limit: 512m
     build:
       context: ./nginx
       dockerfile: Dockerfile

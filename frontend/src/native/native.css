@@ -15,6 +15,16 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
 .vv-box { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--app-h); }
 .app-root { z-index: var(--z-page); overflow: hidden; background: var(--bg); color: var(--label); }
 
+/* Full-bleed: when the keyboard is closed the box covers the whole layout viewport (incl. bottom safe area). */
+html:not(.kb-open) .vv-box { top: 0; height: 100%; }
+
+/* iOS 26+/27 top blur removal: full-width, opaque, fixed element at the very top (first hit-test candidate).
+   No backdrop-filter. Must stay topmost: do not add overlays above it. */
+#status-fill {
+  position: fixed; top: 0; left: 0; right: 0; height: max(var(--sat), 1px); z-index: 2147483647;
+  background-color: var(--bg); pointer-events: none;
+}
+
 /* ---------- navigation stack ---------- */
 .nv-navhost { position: absolute; inset: 0; overflow: hidden; }
 .nv-stack { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; }

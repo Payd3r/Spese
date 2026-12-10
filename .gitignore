@@ -44,3 +44,8 @@ coverage/
 .portfolio-export
 # Backups DB
 backups/
+
+# Debug iPhone (Claude Code)
+.claude/tools/
+.claude/settings.local.json
+output/

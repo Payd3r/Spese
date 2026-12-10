@@ -12,7 +12,23 @@ import { api } from '@/lib/api';
 
 interface QItem { id: string; kind: string; label: string; detail?: string; remove: () => Promise<unknown> }
 
-const eur = (n: number, c = 'EUR') => { try { return new Intl.NumberFormat('it-IT', { style: 'currency', currency: c }).format(n); } catch { return String(n); } };
+
+/** Maps raw backend/network error codes to readable Italian messages. */
+export function friendlyError(raw?: string | null): string {
+  if (!raw) return '';
+  const r = String(raw);
+  const map: [RegExp, string][] = [
+    [/AMBIGUOUS_LOCAL_MATCH/i, 'Più movimenti simili: serve una verifica manuale'],
+    [/ECONNABORTED|ETIMEDOUT|timeout/i, 'Tempo scaduto: il servizio non ha risposto'],
+    [/ENOTFOUND|ECONNREFUSED|ECONNRESET|Network ?Error/i, 'Servizio non raggiungibile'],
+    [/401|unauthori[sz]ed|EXPIRED|expired/i, 'Autorizzazione scaduta: ricollega la banca'],
+    [/429|rate/i, 'Troppe richieste: riprova più tardi'],
+    [/5\d\d|internal/i, 'Errore del servizio: riprova più tardi'],
+  ];
+  for (const [re, msg] of map) if (re.test(r)) return msg;
+  return /^[A-Z0-9_]{4,}$/.test(r) ? 'Sincronizzazione non riuscita' : r;
+}
+const eur = (n: number, c = 'EUR') => { try { return new Intl.NumberFormat('it-IT', { style: 'currency', currency: c, useGrouping: 'always' }).format(n); } catch { return String(n); } };
 const ENT: Record<string, string> = { transaction: 'movimento', account: 'conto', category: 'categoria', transfer: 'giroconto' };
 const LOAN: Record<string, string> = { create: 'Nuovo prestito', repayment: 'Rimborso', close: 'Chiusura prestito', delete: 'Eliminazione prestito' };
 
@@ -95,7 +111,7 @@ function SyncSheet() {
       )}
       {failed && (
         <div className="nv-group"><div className="nv-row t-footnote nv-err" style={{ whiteSpace: 'normal' }}>
-          {failed.failed} operazioni fallite{failed.errors[0] ? `: ${failed.errors[0]}` : ''}
+          {failed.failed} operazioni fallite{failed.errors[0] ? `: ${friendlyError(failed.errors[0])}` : ''}
         </div></div>
       )}
       <div className="nv-pad" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -116,7 +132,7 @@ function SyncSheet() {
         {!sync.isFullyOnline && <div className="nv-row t-subhead nv-muted"><WifiOff size={16} />&nbsp;Disponibile online</div>}
         {remote.banks?.map((b) => (
           <div className="nv-row" key={b.name}>
-            <div className="nv-row-main"><div className="t-body">{b.name}</div>{b.error && <div className="t-footnote nv-err">{b.error}</div>}</div>
+            <div className="nv-row-main"><div className="t-body">{b.name}</div>{b.error && <div className="t-footnote nv-err">{friendlyError(b.error)}</div>}</div>
             <div className="nv-row-val t-subhead">{ago(b.at)}</div>
           </div>
         ))}

@@ -22,7 +22,7 @@ export function formatMoney(value: number, o: MoneyOpts = {}): string {
   const v = value;
   const abs = Math.abs(v);
   const d = decimals ?? (trim && Number.isInteger(abs) ? 0 : 2);
-  const s = nf(`c${currency}${d}`, { style: 'currency', currency, minimumFractionDigits: d, maximumFractionDigits: d }).format(sign === 'never' ? abs : abs);
+  const s = nf(`c${currency}${d}`, { style: 'currency', currency, useGrouping: 'always', minimumFractionDigits: d, maximumFractionDigits: d }).format(sign === 'never' ? abs : abs);
   const rounded0 = Math.round(abs * 10 ** d) === 0;
   if (sign === 'never' || rounded0) return s;
   if (v < 0) return `−${s}`;
@@ -31,7 +31,7 @@ export function formatMoney(value: number, o: MoneyOpts = {}): string {
 
 /** Splits into parts so the hero can render cents smaller. */
 export function moneyParts(value: number, currency = 'EUR') {
-  const parts = nf(`c${currency}2`, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).formatToParts(Math.abs(value));
+  const parts = nf(`c${currency}2`, { style: 'currency', currency, useGrouping: 'always', minimumFractionDigits: 2, maximumFractionDigits: 2 }).formatToParts(Math.abs(value));
   let main = '', cents = '', cur = '', dec = '';
   let seenDec = false;
   for (const p of parts) {
