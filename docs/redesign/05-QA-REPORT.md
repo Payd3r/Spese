@@ -1,6 +1,6 @@
 # 05 — QA report (fase 3, iPhone 15 Pro reale, PWA standalone via USB)
 
-Build verificata: 2.0.6. Strumenti: `.claude/scripts/iphone/qa.sh` + `qa-lib.js` (cookbook in `.claude/docs/iphone-debug.md`).
+Build verificata: 2.0.6 (round 1), 2.0.10 (round 2). Strumenti: `.claude/scripts/iphone/qa.sh` + `qa-lib.js` (cookbook in `.claude/docs/iphone-debug.md`).
 Legenda: ✅ ok con evidenza · ⚠️ ok con riserva · ❌ non verificato/aperto.
 
 ## Checklist
@@ -45,3 +45,38 @@ Legenda: ✅ ok con evidenza · ⚠️ ok con riserva · ❌ non verificato/aper
 5. Segmented control 32px con hit area estesa (non 44 visivi).
 6. L'icona passkey del login è un'impronta (Fingerprint); considerare `ScanFace`.
 7. Non verificati: reduced-motion, Dynamic Type, InstallSheet, push permission.
+
+---
+
+# Round 2 (build 2.0.7 -> 2.0.10, iPhone reale)
+
+## Viewport / safe area (chiuso)
+Causa reale: con `black-translucent` la finestra PWA era 793 px (852 - 59 di status bar) ma iOS dichiarava safe-area-top 59: mismatch, striscia nera in basso. Dopo la rimozione di `status-bar-style` + `#status-fill` (fix del coordinatore) la misura è coerente: `safe-area-top 0`, `innerHeight 793` = area sotto la status bar, tab bar a 20 px dal bordo inferiore (DOM 717-773, schermo 776-832), nessuna striscia nera (screenshot Oggi/Movimenti/Altro). Con tastiera un solo evento `visualViewport.resize` (793 -> 423), nessun salto.
+
+## Numeri verificati sul telefono (vs 06-METRICS.md)
+Oggi: liquidità 13.919,71; mese 1-10 dic spese 341,85, entrate 156,95, netto -184,90; ritmo 134% (255,87 di media); prestiti da riavere 1.172,50. Patrimonio: netto 39.517,52 = liquidità 13.919,71 + investimenti 23.728,45 + crypto 696,86 + crediti 1.172,50. Analisi: categorie Ristorante 267,19 (78%), Trasporti 32,10, Altro 22,67, Alimentari 19,89 (somma 341,85). Info "Come si calcola" ok. Scheda posizione (XMME.MI) ok con tastiera.
+
+## Difetti trovati e risolti
+1. Importi a 4 cifre senza separatore migliaia (1172,50 / 2072,51) -> `useGrouping: 'always'` in `ui/lib/format.ts` e SyncSheet.
+2. Donut categorie arancione acceso (e alone arancione nella navbar) -> scala sobria accent + grigi (max 6 toni) in `seriesColor`; legenda "Altre" grigia.
+3. Delta percentuali assurdi (1295,7%) -> ">1.000%" in `Delta`.
+4. "Liquidità stimata a fine mese" in verde -> colore neutro (verde/rosso solo per segno).
+5. SyncSheet / Banche / Sync mostravano codici grezzi -> `friendlyError()` con messaggi italiani.
+6. Icona passkey login/sheet: Fingerprint -> ScanFace.
+7. PushPermissionSheet: bottoni affiancati sproporzionati -> impilati a tutta larghezza.
+8. UpdateSheet rimasto su "Aggiornamento..." (workbox reload ingoiato da Safari standalone) -> fallback `controllerchange` + timeout 4 s in `applyUpdate`; verificato 2.0.9 -> 2.0.10.
+9. tsc: già pulito (sw.ts / api.ts a posto).
+
+## Verifiche round 2
+- Tastiera (con geometria misurata: campo visibile, CTA sopra la tastiera, nessuno scroll della pagina): Nuovo movimento (importo/titolo/nota), categoria, prestito, rimborso, password (3 campi), holding (screenshot), riconcilia (autofocus; con tastiera non provato a mano), ricerca/filtri (round 1). Tastiera chiusa senza chiudere lo sheet: ok (blur lascia lo sheet).
+- Gesture: swipe-back da x=4 ok, touchstart sul bordo prevented, scale 1, no zoom; drag-down chiude sheet (1 -> 0); pull-to-refresh genera la richiesta di rete; long-press menu (round 1).
+- InstallSheet (detent auto), PushPermissionSheet (solo apertura, non confermato), nessuna notifica inviata.
+- Dynamic Type "Molto grande" + riduci movimento: 13 sottopagine senza overflow né input <16px; tab bar e titoli reggono (screenshot Movimenti). Impostazioni ripristinate.
+- a11y a runtime su 5 tab: nessun controllo senza nome accessibile (barre dei grafici sono aria-hidden); target <44 solo segmented/chip/switch con area di tocco estesa.
+- Console: nessun errore/warn; nessun overflow orizzontale.
+
+## Residui
+- Elenco categorie in Analisi senza pallino-colore legato alle fette (il donut ora è tonale).
+- Versione mostrata in Info "2.0 (build)" senza patch; Server 2.0.7 finché il backend non è ridistribuito.
+- Un form di Riconcilia (manage) e uno (wealth) duplicati: unificare.
+- Non verificato a mano: tastiera nel solo sheet Riconcilia (manage) e prompt di salvataggio password di iOS (non toccabile da remoto).

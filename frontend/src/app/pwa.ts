@@ -65,8 +65,13 @@ export async function applyUpdate() {
       await Promise.race([syncData(), new Promise((r) => setTimeout(r, 6000))]);
     }
   } catch { /* keep going */ }
+  // Safari standalone sometimes swallows workbox's reload: back it up with controllerchange + a timeout.
+  let reloaded = false;
+  const reload = () => { if (!reloaded) { reloaded = true; window.location.reload(); } };
+  navigator.serviceWorker?.addEventListener('controllerchange', reload);
+  window.setTimeout(reload, 4000);
   if (updateSW) await updateSW(true);
-  else window.location.reload();
+  else reload();
 }
 
 export function usePwaUpdate() {

@@ -32,10 +32,10 @@ function PushPermissionSheet({ onDone }: { onDone: () => void }) {
   };
   return (
     <Sheet detent="auto" title="Attiva le notifiche"
-      footer={<>
-        <Button loading={busy} onClick={enable}>Attiva notifiche</Button>
-        <Button variant="plain" disabled={busy} onClick={dismiss}>Non ora</Button>
-      </>}>
+      footer={<div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
+        <Button fullWidth loading={busy} onClick={enable}>Attiva notifiche</Button>
+        <Button fullWidth variant="plain" disabled={busy} onClick={dismiss}>Non ora</Button>
+      </div>}>
       <div className="st-hero">
         <div className="st-hero-ico"><Icon name="Bell" size={30} /></div>
         <div className="t-title3">Resta aggiornato</div>
