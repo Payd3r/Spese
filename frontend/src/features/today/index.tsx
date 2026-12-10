@@ -125,21 +125,6 @@ function PaceCard() {
   );
 }
 
-function ForecastCard() {
-  const f = useForecast();
-  if (f.isLoading) return <Card className="td-compact" aria-busy="true" aria-label="Caricamento"><Skeleton width={90} height={16} /></Card>;
-  if (f.isError) return <Card className="td-compact"><InlineError>Previsione non disponibile.</InlineError><Button variant="plain" size="small" onClick={() => f.refetch()}>Riprova</Button></Card>;
-  if (!f.data) return null;
-  return (
-    <Card className="td-compact">
-      <div className="td-compact-head">
-        <span className="t-subhead td-compact-title">Fine mese <MetricInfo metric="forecast" /></span>
-        <Money className="t-body td-compact-val" value={f.data.projected} currency={f.data.currency} sign="never" trim />
-      </div>
-    </Card>
-  );
-}
-
 /* ---------- Da rivedere ---------- */
 function ReviewCard() {
   const nav = useNav();
@@ -319,7 +304,7 @@ export default function Today() {
           <>
             <div className="td-seg"><Segmented aria-label="Periodo" value={period} onChange={v => { haptic('selection'); setPeriod(v); }} options={PERIODS} /></div>
             <Hero period={period} />
-            {period === 'month' && <><PaceCard /><ForecastCard /></>}
+            {period === 'month' && <PaceCard />}
             <div className="td-gap" />
             <ReviewCard />
             <Upcoming />
