@@ -136,7 +136,7 @@ export function AmountField({ value, onChange, currency = 'EUR', sign = 'neutral
   const fs = len > 13 ? 30 : len > 10 ? 38 : 48;
   return (
     <Field label={label} hint={hint} error={error} htmlFor={ids.id} errorId={ids.errorId} hintId={ids.hintId} className={cx('ui-amount-field', className)}>
-      <div className={cx('ui-amount', `sg-${sign}`, !!error && 'has-error')}>
+      <div className={cx('ui-amount', `sg-${sign}`, value !== '' && 'has-value', !!error && 'has-error')}>
         {sign === 'expense' && value !== '' && <span className="ui-amount-sign t-amount-hero" style={{ fontSize: fs }} aria-hidden>{'−'}</span>}
         <input id={ids.id} className="ui-amount-input t-amount-hero" style={{ fontSize: fs, width: `${Math.max(len, placeholder.length) + 0.6}ch` }} inputMode="decimal" enterKeyHint="done" autoComplete="off" autoCorrect="off"
           value={display} placeholder={placeholder} onChange={handle} autoFocus={autoFocus} disabled={disabled}

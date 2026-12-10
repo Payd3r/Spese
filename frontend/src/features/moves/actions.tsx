@@ -61,7 +61,7 @@ export function moveActions(m: Move, o: { onSelect?: () => void } = {}): ActionI
     out.push({ label: 'Cambia categoria', icon: ic('Tag'), onSelect: () => changeCategory([m]) });
   }
   if (o.onSelect) out.push({ label: 'Seleziona', icon: ic('CheckCircle2'), onSelect: o.onSelect });
-  out.push({ label: 'Copia importo', icon: ic('Copy'), onSelect: () => copyAmount(m) });
+  out.push({ label: 'Copia importo', icon: ic('Banknote'), onSelect: () => copyAmount(m) });
   out.push({ label: 'Copia titolo', icon: ic('FileText'), onSelect: () => copyTitle(m) });
   out.push({ label: 'Elimina', icon: ic('Trash2'), destructive: true, onSelect: () => removeMoves([m]) });
   return out;

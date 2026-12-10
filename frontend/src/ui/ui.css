@@ -155,8 +155,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .ui-amount { display: flex; align-items: baseline; justify-content: center; gap: 4px; padding: 8px 0; max-width: 100%; }
 .ui-amount-input { min-width: 0; max-width: 100%; text-align: center; background: transparent; border: 0; padding: 0; color: var(--label); caret-color: var(--accent); }
 .ui-amount-input::placeholder { color: var(--label-3); }
-.ui-amount.sg-expense .ui-amount-input, .ui-amount.sg-expense .ui-amount-sign { color: var(--label); }
-.ui-amount.sg-income .ui-amount-input { color: var(--positive); }
+.ui-amount.sg-expense.has-value .ui-amount-input, .ui-amount.sg-expense.has-value .ui-amount-sign, .ui-amount.sg-expense.has-value .ui-amount-cur { color: var(--negative); }
+.ui-amount.sg-income.has-value .ui-amount-input, .ui-amount.sg-income.has-value .ui-amount-cur { color: var(--positive); }
 .ui-amount.has-error .ui-amount-input { color: var(--negative); }
 .ui-amount-cur { display: inline-flex; align-items: center; gap: 2px; color: var(--label-2); font-weight: 600; min-height: 44px; align-self: center; }
 .ui-amount-sign { color: var(--label); }

@@ -45,7 +45,7 @@ export default function MoveDetail() {
   const copyMenu = async () => {
     const acts = [
       { id: 'title', label: 'Copia titolo', icon: <Icon name="FileText" size={18} /> },
-      { id: 'amount', label: 'Copia importo', icon: <Icon name="Copy" size={18} /> },
+      { id: 'amount', label: 'Copia importo', icon: <Icon name="Banknote" size={18} /> },
       ...(m.note ? [{ id: 'note', label: 'Copia nota', icon: <Icon name="FileText" size={18} /> }] : []),
       { id: 'id', label: 'Copia ID movimento', icon: <Icon name="Hash" size={18} /> },
     ];
@@ -93,7 +93,7 @@ export default function MoveDetail() {
         <Row leading={<IconTile icon="Wallet" color="blue" />} title="Conto" value={m.transferTo ? `${m.accountName} → ${m.transferTo}` : m.accountName ?? '—'} />
         <Row leading={<IconTile icon="Calendar" color="red" />} title="Data" value={formatDate(m.transactionDate)} />
         <Row leading={<IconTile icon="Hash" color="purple" />} title="Tag" value={m.tags.length ? m.tags.join(', ') : 'Nessuno'} onClick={!m.pending ? () => tagMoves([m], () => void qc.invalidateQueries({ queryKey: ['move', id] })) : undefined} accessory={!m.pending ? 'chevron' : undefined} />
-        {m.note && <Row leading={<IconTile icon="FileText" color="orange" />} title="Nota"><Copyable value={m.note} label="Nota copiata" className="t-subhead t-label-2 mv-note">{m.note}</Copyable></Row>}
+        {m.note && m.note !== m.rawDescription && <Row leading={<IconTile icon="FileText" color="orange" />} title="Nota"><Copyable value={m.note} label="Nota copiata" className="t-subhead t-label-2 mv-note">{m.note}</Copyable></Row>}
       </Section>
 
       {(isBanked(m) || (rate && m.originalCurrency)) && (

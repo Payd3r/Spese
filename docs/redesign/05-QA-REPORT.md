@@ -96,3 +96,40 @@ Non completato (chiusura anticipata richiesta dal coordinatore):
 - Misura posizione/altezza all'apertura di ogni sheet (con/senza tastiera): non eseguita; in round 1-2 sheet auto/medium/large verificati a vista (InstallSheet, Push, UpdateSheet compatti con sfondo visibile).
 - Audit skeleton/loader/errori con rete lenta: non eseguito.
 - Durante i test due sheet sono rimasti aperti dopo uno script interrotto (inert sul root): risolto con reload, da tenere d'occhio come possibile fragilità se l'utente interrompe a metà.
+
+---
+
+# Round 4 (build 2.1.0 -> 2.1.2, iPhone reale)
+
+Fixati in questo round (build 2.1.2): importo con colore pieno nel TransactionSheet (spesa rosso / entrata verde, intero+decimali+simbolo), nota duplicata nel dettaglio, icona "Copia importo" distinta da "Duplica", refetch automatico degli errori alla riconnessione reale, icona refresh di Patrimonio coerente con gli altri header.
+
+| # | Esito | Evidenza |
+|---|-------|----------|
+| 1 Header | ok | 18 pagine misurate: tab root con tasti nel navbar merged, 44x44, centro y=29 = centro del titolo (Oggi 1 tasto, Movimenti 3 tasti da x=247 a 383, nessun overlap/troncamento); sottopagine: back + tasto a y=22, titolo sotto (stile iOS), titoli lunghi ("Intelligenza artificiale") senza troncamento |
+| 2 Tab bar | ok | icone + 5 label sempre visibili, nessuno shift tra attiva/inattive (screenshot) |
+| 3 Ritmo | ok | Oggi: "Ritmo (i) 341,85 EUR", barra, "+8% sul ritmo" su una riga; Analisi idem |
+| 4 Prima schermata | ok/parziale | hero = Spese del mese 341,85 (non più liquidità); resta la riga "Fine mese 13.919,71" (liquidità prevista) |
+| 5 Grafico Oggi | ok | mese scorso tratteggiato, punto corrente, legenda, scrub con tooltip "341,85 EUR · mese scorso 96,74 EUR", asse 1-31 dic |
+| 6 Menu | ok | context menu: voci alte 44, testo centrato, icone a destra; icone Duplica/Copia importo ora diverse |
+| 7 Icone | ok/parziale | tab icon custom e icone categoria coerenti; Patrimonio ora usa icona database (valutazione estetica residua) |
+| 8 Header sticky | ok | scroll: titolo compatto + glass + hairline; tasti passano nella barra compatta (Movimenti, Analisi, Altro) |
+| 9 Progress bar | ok | Prestiti (barra sotto sottotitolo), Ritmo (sotto titolo) allineate |
+| 10 Testi | ok | pagine principali senza footer/sottotitoli superflui; rimossa nota duplicata (stessa stringa di "Descrizione banca") nel dettaglio |
+| 11 Header giorni Movimenti | ok | `.mv-day-head` sticky a top 43 (navbar 44, 1px di overlap), mai troncati, sostituzione fluida a 29/28 nov |
+| 12 Sheet | ok | tutti gli sheet misurati: inset 8 px, raggio 47, gap basso 8; con tastiera full-width, raggio 38 in alto, sheet a filo della tastiera; auto-detent (Install top 390, Push 309, picker 250) |
+| 13 Importi | ok | dettaglio spesa tutto rosso (-19,89 EUR), TransactionSheet colorato (verde entrata verificato) |
+| 14 Offline | ok | 7+ minuti d'uso senza falsi positivi; backend fermato: dopo ~60 s compare il pill "Offline", al riavvio sparisce entro 10 s; a freddo con backend giù: "Sei offline" + "Impossibile caricare" + Riprova funzionante. FIX: gli errori ora si ricaricano da soli alla riconnessione |
+| 15 Skeleton | ok | Oggi, Movimenti, Patrimonio, Analisi, Conti con cache vuota: layout coerente con lo stato finale (screenshot); errore con retry; empty state ok |
+| 16 Splash | ok (parziale) | dopo reload: splash presente a 125 ms, contenuto a 314 ms, splash rimosso a ~500 ms, nessun flash. Avvio a freddo da app switcher non eseguibile da remoto |
+| 17 Velocità | ok | reload con cache persistita: dati precedenti a 314 ms; logout svuota la cache IndexedDB (da migliaia di byte a 84); console senza errori; SW update flow ok (2.1.0->2.1.2) |
+
+Extra: gesture (swipe-back, drag dismiss, pull-to-refresh -> richiesta di rete, long-press) ok; inert su sheet interrotti (history.back, tab tap, edge swipe): nessun inert residuo sullo stack attivo; Riconcilia con tastiera: campo e CTA visibili (vv 423, CTA 363-413).
+
+## Residui
+- Tema Chiaro forzato con sistema scuro: la fascia status bar (59 pt) resta nera con testo bianco (senza black-translucent iOS la colora col tema di sistema). Con Auto/Scuro nessun problema.
+- Sezione "Fine mese" in Oggi ancora mostra la liquidità prevista (13.919,71).
+- Due ReconcileSheet duplicati (manage e wealth) non unificati.
+- Info mostra "v2.0" (APP_VERSION fisso in vite.config.ts).
+- Pill "Offline" ridondante con banner "Sei offline" quando entrambi visibili.
+- Non verificabili da remoto: avvio a freddo dall'app switcher, background/foreground reale, prompt iOS "Salva password".
+- DB ripristinato dal backup: 1218/6/17/1, nessuna riga [QA].

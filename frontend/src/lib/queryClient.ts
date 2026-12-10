@@ -1,6 +1,7 @@
 import { QueryClient, type Query } from '@tanstack/react-query';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { get, set, del, createStore } from 'idb-keyval';
+import { subscribeOnline } from './connectivity';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -22,6 +23,12 @@ export const queryClient = new QueryClient({
     },
     mutations: { networkMode: 'always' },
   },
+});
+
+// When the server becomes reachable again, retry whatever failed while it was down
+// (error states would otherwise wait for a manual "Riprova").
+subscribeOnline((on) => {
+  if (on) void queryClient.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' });
 });
 
 // Staleness by kind of data (feature hooks may still override per query).

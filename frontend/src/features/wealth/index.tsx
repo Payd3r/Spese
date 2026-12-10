@@ -127,7 +127,7 @@ export default function Wealth() {
 
   return (
     <Page onRefresh={active ? refresh : undefined} aria-label="Patrimonio">
-      <NavBar title="Patrimonio" trailing={<IconButton icon="RefreshCw" label="Aggiorna prezzi e Kraken" disabled={syncing} aria-busy={syncing} onClick={sync} className={syncing ? 'is-spinning' : undefined} />} />
+      <NavBar title="Patrimonio" trailing={<IconButton variant="plain" style={{ color: "var(--label-2)" }} icon="RefreshCw" label="Aggiorna prezzi e Kraken" disabled={syncing} aria-busy={syncing} onClick={sync} className={syncing ? 'is-spinning' : undefined} />} />
       {!online && data && <Banner className="wl-banner" tone="warning" title="Sei offline" />}
       {overview.isError && data && online && <Banner className="wl-banner" tone="warning" title="Dati non aggiornati" />}
 
