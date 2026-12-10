@@ -49,7 +49,7 @@ export function CategoryFormSheet({ category, defaultType = 'expense' }: { categ
       <TextField label="Nome" value={name} onChange={setName} placeholder="Es. Spesa alimentare" maxLength={30} error={tried ? nameErr : undefined} autoCapitalize="sentences" />
       <Field label="Icona"><IconPicker value={icon} onChange={setIcon} icons={CATEGORY_ICONS} /></Field>
       <Field label="Colore"><ColorPicker value={color} onChange={setColor} /></Field>
-      <Section footer="Utile per giroconti, rimborsi o movimenti che non sono vere spese o entrate.">
+      <Section>
         <Row title="Escludi dai totali" accessory={<Switch checked={excl} onChange={(v) => { haptic('selection'); setExcl(v); }} aria-label="Escludi dai totali" />} />
       </Section>
       {edit && <Button className="mg-danger" variant="destructive" fullWidth size="medium" onClick={async () => { if (all && await deleteCategory(category!, all, qc)) dismiss(); }}>Elimina categoria</Button>}

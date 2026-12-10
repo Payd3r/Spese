@@ -3,7 +3,6 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { usePendingSync } from '@/hooks/usePendingSync';
 import { syncData, SyncResult } from '@/lib/sync';
 import { refreshCacheAfterSync, preloadCache } from '@/lib/cacheManager';
-import { isServerReachable, isFullyOnline, checkServerHealth } from '@/lib/api';
 import { toast } from '@/native/toast';
 
 interface SyncContextType {
@@ -24,72 +23,26 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   const { pendingCount, hasPending, refresh: refreshPending } = usePendingSync();
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncResult, setLastSyncResult] = useState<SyncResult | null>(null);
-  const [serverReachable, setServerReachable] = useState(true);
+  // Reachability is owned by lib/connectivity (repeated-ping detection); no local health polling here.
+  const serverReachable = isOnline;
 
-  const currentFullyOnline = isOnline && serverReachable;
-
-  // Periodic server health check (every 60 seconds for mobile optimization)
+  // Refresh the offline cache when the app returns to the foreground (throttled)
   useEffect(() => {
-    let intervalId: NodeJS.Timeout;
-
-    const performHealthCheck = async () => {
-      await checkServerHealth();
-      setServerReachable(isServerReachable());
+    let last = 0;
+    const refreshIfVisible = () => {
+      if (document.hidden || !isOnline || Date.now() - last < 30_000) return;
+      last = Date.now();
+      preloadCache().catch(err => console.error('Foreground cache preload failed:', err));
     };
-
-    // Initial check
-    performHealthCheck();
-
-    // Set up periodic checks (every 60 seconds)
-    intervalId = setInterval(() => {
-      performHealthCheck();
-    }, 60000);
-
+    window.addEventListener('focus', refreshIfVisible);
+    document.addEventListener('visibilitychange', refreshIfVisible);
     return () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
-    };
-  }, []);
-
-  // Update server reachability state on focus/visibility change and refresh cache
-  useEffect(() => {
-    const updateServerStatus = async () => {
-      await checkServerHealth();
-      const reachable = isServerReachable();
-      setServerReachable(reachable);
-      return reachable;
-    };
-
-    const handleFocus = async () => {
-      const reachable = await updateServerStatus();
-      if (isOnline && reachable) {
-        // Refresh cache in background when app is focused
-        preloadCache().catch(err => console.error('Focus cache preload failed:', err));
-      }
-    };
-
-    const handleVisibilityChange = async () => {
-      if (!document.hidden) {
-        const reachable = await updateServerStatus();
-        if (isOnline && reachable) {
-          // Refresh cache in background when returning to foreground
-          console.log('App returned to foreground, preloading cache...');
-          preloadCache().catch(err => console.error('Foreground cache preload failed:', err));
-        }
-      }
-    };
-
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', refreshIfVisible);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
     };
   }, [isOnline]);
 
-  const isFullyOnline = isOnline && serverReachable;
+  const isFullyOnline = isOnline;
 
   const triggerSync = async () => {
     if (!isFullyOnline || isSyncing || !hasPending) {

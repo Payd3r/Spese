@@ -43,7 +43,7 @@ export function ReconcileSheet({ account }: { account: Account }) {
         sign={neg ? 'expense' : 'neutral'} hint="Inserisci il saldo che vedi nella tua banca." />
       <Section><Row title="Saldo negativo" accessory={<Switch checked={neg} onChange={setNeg} aria-label="Saldo negativo" />} /></Section>
       {Number.isFinite(diff) && (
-        <Section footer={diff === 0 ? 'Nessuna rettifica necessaria.' : 'Verrà creato un movimento "Rettifica saldo" nella categoria Altro.'}>
+        <Section footer={diff === 0 ? undefined : 'Crea un movimento «Rettifica saldo».'}>
           <Row title="Differenza" value={<Money value={diff} currency={account.currency} sign="always" colored />} />
         </Section>
       )}

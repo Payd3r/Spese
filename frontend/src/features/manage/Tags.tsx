@@ -60,8 +60,8 @@ export default function Tags() {
       <div className="mg-pad">
         {isLoading && <SkeletonRows count={4} />}
         {error && !data && <Banner tone="negative" title="Impossibile caricare i tag" message={errMsg(error)} action={<Button size="small" variant="tinted" onClick={() => refetch()}>Riprova</Button>} />}
-        {data && data.length === 0 && <EmptyState icon="Hash" title="Nessun tag" message="I tag ti aiutano a raggruppare i movimenti oltre la categoria." action={<Button onClick={add}>Nuovo tag</Button>} />}
-        {data && data.length > 0 && <Section footer="Tocca un tag per rinominarlo; tieni premuto per eliminarlo.">{data.map((t) => <TagRow key={t.id} t={t} all={data} />)}</Section>}
+        {data && data.length === 0 && <EmptyState icon="Hash" title="Nessun tag" action={<Button onClick={add}>Nuovo tag</Button>} />}
+        {data && data.length > 0 && <Section>{data.map((t) => <TagRow key={t.id} t={t} all={data} />)}</Section>}
       </div>
     </Page>
   );

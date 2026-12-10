@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Page, NavBar, Skeleton, InlineError, Button, Icon, IconTile, type IconName } from '@/ui';
+import { Page, NavBar, Skeleton, SkeletonRows, InlineError, Button, Icon, IconTile, type IconName } from '@/ui';
 import { nav, useScreenActive, SyncIndicator } from '@/app';
 
 /** Standard pushed screen: large title + back to the previous screen. */
@@ -43,7 +43,7 @@ export function useLoad<T>(fn: () => Promise<T>, opts: { poll?: (d: T | null) =>
 }
 
 export function LoadState({ loading, error, onRetry, rows = 3 }: { loading: boolean; error: string | null; onRetry: () => void; rows?: number }) {
-  if (loading) return <div className="st-pad" aria-busy="true">{Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={52} radius={14} />)}</div>;
+  if (loading) return <div className="st-pad" aria-busy="true"><Skeleton width={90} height={12} style={{ margin: '0 16px 8px' }} /><SkeletonRows count={rows} /></div>;
   if (error) return <div className="st-pad"><InlineError>{error}</InlineError><Button variant="tinted" size="medium" onClick={onRetry}>Riprova</Button></div>;
   return null;
 }

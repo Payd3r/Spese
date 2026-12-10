@@ -50,6 +50,14 @@ export function paceCopy(p: PaceInput) {
   return { headline, detail: `Fino al giorno ${p.day} hai speso {current}; di solito, alla stessa data, {average} (media di ${p.monthsUsed} ${p.monthsUsed === 1 ? 'mese' : 'mesi'}).`, over };
 }
 
+/** Stato breve del ritmo: «+34% sul ritmo» / «−12% sul ritmo» / «In linea». null senza storico. */
+export function paceShort(p: PaceInput): string | null {
+  if (p.ratio == null || p.average <= 0) return null;
+  const over = Math.round((p.ratio - 1) * 100);
+  if (Math.abs(p.ratio - 1) < 0.05) return 'In linea';
+  return `${over > 0 ? '+' : '−'}${Math.abs(over)}% sul ritmo`;
+}
+
 /** Delta di una serie giornaliera {date, liquidity}: ultimo − primo, con giorni realmente coperti. */
 export function seriesDelta(series: Array<{ date: string; value: number }>) {
   if (series.length < 2) return null;

@@ -11,3 +11,4 @@ export {
   type ActionItem, type AlertButton,
 } from './overlays';
 export { setTheme, setAccent, getTheme, getAccent, type ThemeMode, type Accent } from './theme';
+export { hideSplash, isSplashVisible } from './splash';

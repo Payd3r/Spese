@@ -12,7 +12,9 @@ export { Button, IconButton, Segmented, Switch, Stepper, Slider, Chip, Pill, Bad
 export type { ButtonProps, IconButtonProps, SegmentedProps, SwitchProps, StepperProps, SliderProps, ChipProps, BadgeProps, IconTileProps, ProgressBarProps, RingProps } from './controls';
 export { Field, TextField, AmountField, TextArea, SearchField, DateField, SelectRow } from './fields';
 export type { FieldProps, TextFieldProps, AmountFieldProps, TextAreaProps, SearchFieldProps, DateFieldProps, SelectRowProps } from './fields';
-export { Skeleton, SkeletonRows, Spinner, EmptyState, InlineError, Banner } from './feedback';
+export { Skeleton, Spinner, EmptyState, InlineError, Banner } from './feedback';
+export { SkeletonRows, SkeletonRow, SkeletonList, SkeletonSection, SkeletonCard, SkeletonChart, SkeletonHero } from './skeletons';
+export type { SkeletonRowProps, SkeletonListProps, SkeletonSectionProps, SkeletonCardProps, SkeletonChartProps, SkeletonHeroProps } from './skeletons';
 export type { SkeletonProps, EmptyStateProps, BannerProps } from './feedback';
 export { Money, Delta, Sparkline, LineChart, BarChart, DonutChart, StackedBar, Heatmap } from './data';
 export type { MoneyProps, DeltaProps, SparklineProps, LineChartProps, BarChartProps, BarDatum, DonutChartProps, StackedBarProps, HeatmapProps, Slice } from './data';

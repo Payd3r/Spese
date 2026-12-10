@@ -261,8 +261,8 @@ function MenuView({ o }: { o: Extract<Overlay, { kind: 'menu' }> }) {
             className={`nv-menu-item ${a.destructive ? 'is-destructive' : ''}`}
             onClick={() => { haptic('selection'); close(async () => { o.resolve(a.id ?? String(i)); await a.onSelect?.(); }); }}
           >
-            <span>{a.label}</span>
-            {a.icon}
+            <span className="nv-menu-label">{a.label}</span>
+            {a.icon && <span className="nv-menu-ico" aria-hidden>{a.icon}</span>}
           </button>
         ))}
       </div>

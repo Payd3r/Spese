@@ -67,10 +67,10 @@ export function FiltersSheet() {
           </div>
         </Section>
         <Section>
-          <Row title="Solo da rivedere" subtitle="Movimenti classificati dall’AI" accessory={<Switch checked={d.review} onChange={(v) => patch({ review: v })} aria-label="Solo da rivedere" />} />
-          <Row title="Solo in attesa di sync" subtitle="Salvati offline" accessory={<Switch checked={d.offline} onChange={(v) => patch({ offline: v })} aria-label="Solo in attesa di sincronizzazione" />} />
+          <Row title="Solo da rivedere" accessory={<Switch checked={d.review} onChange={(v) => patch({ review: v })} aria-label="Solo da rivedere" />} />
+          <Row title="Solo in attesa di sync" accessory={<Switch checked={d.offline} onChange={(v) => patch({ offline: v })} aria-label="Solo in attesa di sincronizzazione" />} />
         </Section>
-        <Section footer="Con un ordinamento diverso dalla data vengono caricati tutti i movimenti.">
+        <Section>
           <SelectRow label="Ordina per" leading={<IconTile icon="ListFilter" color="gray" />} selected={d.sortBy} onSelect={(v) => patch({ sortBy: v as SortOption })}
             options={(Object.keys(SORT_LABEL) as SortOption[]).map((k) => ({ value: k, label: SORT_LABEL[k] }))} />
         </Section>

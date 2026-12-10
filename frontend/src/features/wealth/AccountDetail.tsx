@@ -45,10 +45,10 @@ export default function AccountDetail() {
   return (
     <Page tabbar onRefresh={refresh} aria-label="Dettaglio conto">
       <NavBar title={a?.name ?? 'Conto'} subtitle={a ? (a.kind === 'investment' ? 'Conto investimenti' : 'Conto liquidità') : undefined} large back={{ label: 'Patrimonio', onClick: () => nav.pop() }} />
-      {!online && <Banner className="wl-banner" tone="warning" title="Sei offline" message="Mostro gli ultimi dati disponibili." />}
+      {!online && <Banner className="wl-banner" tone="warning" title="Sei offline" />}
 
       {acc.isError && !a ? (
-        <EmptyState icon="WifiOff" title="Conto non caricato" message="Controlla la connessione e riprova." action={<Button variant="tinted" size="medium" onClick={() => acc.refetch()}>Riprova</Button>} />
+        <EmptyState icon="WifiOff" title="Conto non caricato" action={<Button variant="tinted" size="medium" onClick={() => acc.refetch()}>Riprova</Button>} />
       ) : (
         <>
           <section className="wl-hero" aria-label="Saldo">
@@ -61,8 +61,8 @@ export default function AccountDetail() {
 
           <Section title="Movimenti recenti" list={false}>
             {txs.isLoading ? <div className="ui-list"><SkeletonRows count={5} /></div>
-              : txs.isError ? <EmptyState icon="WifiOff" title="Movimenti non caricati" message="Tira giù per riprovare." />
-              : groups.length === 0 ? <EmptyState icon="Receipt" title="Nessun movimento" message="Questo conto non ha ancora movimenti." />
+              : txs.isError ? <EmptyState icon="WifiOff" title="Movimenti non caricati" />
+              : groups.length === 0 ? <EmptyState icon="Receipt" title="Nessun movimento" />
               : groups.map((g) => (
                 <div key={g.day} style={{ marginBottom: 16 }}>
                   <div className="t-footnote t-label-2" style={{ padding: '0 16px 6px' }}>{g.day}</div>

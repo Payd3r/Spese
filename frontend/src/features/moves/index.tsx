@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SyncIndicator, setTabBadge, useNav, useRoute } from '@/app';
 import { haptic, confirmDestructive } from '@/native';
-import { Banner, Button, Chip, EmptyState, Icon, IconButton, NavBar, Page, SearchField, SkeletonRows, Spinner, formatDayRelative, formatMoney, useScrollRoot, cx } from '@/ui';
+import { Banner, Button, Chip, EmptyState, Icon, IconButton, NavBar, Page, SearchField, Skeleton, SkeletonRows, Spinner, formatDayRelative, formatMoney, useScrollRoot, cx } from '@/ui';
 import { isCountedTransaction } from '@/lib/cacheManager';
 import { changeCategory, duplicateMove, editMove, moveActions, openMove, removeMoves, tagMoves } from './actions';
 import { hiddenStore, useMovesList, useReviewCount, useTags } from './data';
@@ -166,23 +166,30 @@ export default function Moves() {
             <Icon name="Sparkles" size={20} /><span className="t-subhead">{reviewCount} {reviewCount === 1 ? 'movimento' : 'movimenti'} da rivedere</span><Icon name="ChevronRight" size={18} strokeWidth={2.5} className="t-label-3" />
           </button>
         )}
-        {list.offline && <div className="mv-banner"><Banner tone="info" icon="WifiOff" title="Sei offline" message="Mostro i movimenti salvati sul telefono." /></div>}
+        {list.offline && <div className="mv-banner"><Banner tone="info" icon="WifiOff" title="Sei offline" /></div>}
 
         {list.loading && items.length === 0 ? (
-          <div className="mv-section"><SkeletonRows count={9} /></div>
+          <div className="mv-groups" aria-busy="true" aria-label="Caricamento">
+            {[5, 4].map((n, i) => (
+              <section key={i} className="mv-day">
+                <div className="mv-day-skel"><Skeleton width={70} height={11} /><Skeleton width={52} height={11} /></div>
+                <div className="mv-day-list"><SkeletonRows count={n} /></div>
+              </section>
+            ))}
+          </div>
         ) : list.error && items.length === 0 ? (
           <EmptyState icon="AlertCircle" title="Non riesco a caricare" message={list.error} action={<Button variant="tinted" size="medium" onClick={() => list.reload()}>Riprova</Button>} />
         ) : items.length === 0 ? (
           <EmptyState icon={filtered ? 'Search' : 'Receipt'} title={filtered ? 'Nessun risultato' : 'Nessun movimento'}
-            message={filtered ? 'Prova a cambiare ricerca o filtri.' : 'Aggiungi il primo movimento con il pulsante +.'}
+            message={filtered ? 'Cambia ricerca o filtri.' : undefined}
             action={filtered ? <Button variant="tinted" size="medium" onClick={() => { resetFilters(); setSearchInput(''); }}>Azzera filtri</Button> : <Button size="medium" onClick={() => openTransaction({})}>Nuovo movimento</Button>} />
         ) : dated ? (
           <div role="list" aria-label="Movimenti" className="mv-groups">
             {groups.map((g) => (
               <section key={g.day} className="mv-day">
-                <header className="mv-day-head glass t-footnote">
+                <header className="mv-day-head t-caption">
                   <span className="mv-day-name">{formatDayRelative(g.day + 'T12:00:00')}</span>
-                  {g.total !== 0 && <span className={cx('tabular', g.total > 0 && 't-positive')}>{formatMoney(g.total, { sign: 'auto' })}</span>}
+                  {g.total !== 0 && <span className={cx('mv-day-total tabular', g.total > 0 && 't-positive')}>{formatMoney(g.total, { sign: 'auto' })}</span>}
                 </header>
                 <div className="mv-day-list">
                   {g.items.map((m) => <MoveRow key={m.key} m={m} selecting={selecting} selected={sel.has(m.key)} onOpen={openMove} onToggle={toggle} menu={menu} swipe={swipe} />)}
@@ -197,7 +204,6 @@ export default function Moves() {
         )}
         {items.length > 0 && <Sentinel onVisible={list.loadMore} disabled={!list.hasMore || list.loadingMore} />}
         {list.loadingMore && <div className="mv-more"><Spinner size={20} label="Carico altri movimenti" /></div>}
-        {!list.hasMore && items.length > 0 && <p className="t-footnote t-label-3 mv-end">{items.length} {items.length === 1 ? 'movimento' : 'movimenti'}</p>}
       </Page>
 
       <div className={cx('mv-bulk glass', selecting && 'is-on')} {...(!selecting ? ({ inert: '' } as object) : {})} role="toolbar" aria-label="Azioni sui selezionati">

@@ -48,7 +48,7 @@ export function AccountFormSheet({ account }: { account?: Account }) {
         error={tried ? nameErr : undefined} autoCapitalize="sentences" />
       <Field label="Icona"><IconPicker value={icon} onChange={setIcon} icons={ACCOUNT_ICONS} /></Field>
       {edit ? (
-        <Section footer="La valuta di un conto esistente non si può cambiare.">
+        <Section>
           <Row title="Valuta" value={currency} />
         </Section>
       ) : (

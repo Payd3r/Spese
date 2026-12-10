@@ -4,10 +4,10 @@ import { nav, SyncIndicator } from '@/app';
 import { useOnline } from '@/native';
 import {
   BarChart, Button, Card, Delta, DonutChart, EmptyState, Heatmap, IconButton, IconTile, Money, NavBar, Page, ProgressBar,
-  Ring, Row, Section, Segmented, Skeleton, seriesColor, formatMoney, formatNumber, formatPercent, toISODate,
+  Ring, Row, Section, Segmented, Skeleton, seriesColor, type Slice, formatMoney, formatNumber, formatPercent, toISODate,
 } from '@/ui';
 import { MetricInfo } from '@/features/metrics/MetricInfo';
-import { paceCopy, pctChange, rangeLabel } from '@/features/metrics/calc';
+import { paceShort, pctChange } from '@/features/metrics/calc';
 import './insights.css';
 import { barsStart, categoryRows, dayHeatmap, monthBuckets, periodRange, type PeriodKind } from './model';
 import { useForecast, useFees, usePace, useRecurring, useSummary } from './queries';
@@ -62,7 +62,7 @@ export default function Insights() {
   const slices = useMemo(() => {
     const top = data.cats.slice(0, 5);
     const rest = data.cats.slice(5).reduce((n, c) => n + c.amount, 0);
-    const out = top.map((c) => ({ label: c.name, value: c.amount }));
+    const out: Slice[] = top.map((c) => ({ label: c.name, value: c.amount }));
     if (rest > 0) out.push({ label: 'Altre', value: rest, color: seriesColor(5) });
     return out;
   }, [data.cats]);
@@ -83,7 +83,6 @@ export default function Insights() {
           <IconButton icon="ChevronLeft" label="Periodo precedente" variant="plain" onClick={() => setOffset((o) => o - 1)} />
           <span className="ins-nav-label" aria-live="polite">
             <span className="t-headline">{range.label}</span>
-            {offset === 0 && <span className="t-footnote t-label-2" style={{ display: 'block' }}>in corso · {kind === 'month' ? rangeLabel(range.start, new Date()) : 'fino a oggi'}</span>}
           </span>
           <IconButton icon="ChevronRight" label="Periodo successivo" variant="plain" disabled={offset >= 0} onClick={() => setOffset((o) => Math.min(0, o + 1))} />
         </div>
@@ -94,10 +93,10 @@ export default function Insights() {
           <div className="ins-pad"><SectionError offline={!online} onRetry={() => tx.refetch()} /></div>
         ) : loading ? (
           <div className="ins-pad ins-row-gap" aria-busy="true">
-            <CardSkeleton h={72} /><CardSkeleton h={170} /><CardSkeleton h={210} /><CardSkeleton h={120} />
+            <CardSkeleton h={290} /><CardSkeleton h={96} /><CardSkeleton h={200} /><CardSkeleton h={140} />
           </div>
         ) : empty ? (
-          <div className="ins-pad"><Card><EmptyState icon="BarChart3" title="Nessun movimento" message={`Non ci sono movimenti in ${range.label.toLowerCase()}.`}
+          <div className="ins-pad"><Card><EmptyState icon="BarChart3" title="Nessun movimento"
             action={offset < 0 ? <Button variant="tinted" size="medium" onClick={() => setOffset(0)}>Torna al periodo attuale</Button> : undefined} /></Card></div>
         ) : (
           <>
@@ -126,8 +125,7 @@ export default function Insights() {
                   <div style={{ minWidth: 0 }}>
                     <div className="t-headline">{rate == null ? 'Nessuna entrata nel periodo' : rate >= 0 ? `Risparmi il ${formatPercent(rate, 0)} delle entrate` : 'Stai spendendo più di quanto entra'}</div>
                     <div className="t-footnote t-label-2" style={{ marginTop: 4 }}>
-                      (entrate − spese) ÷ entrate
-                      {pts != null && <> · periodo precedente {formatPercent(prevRate)} ({pts > 0 ? '+' : pts < 0 ? '−' : ''}{formatNumber(Math.abs(pts))} pt)</>}
+                      {pts != null ? `${pts > 0 ? '+' : pts < 0 ? '−' : ''}${formatNumber(Math.abs(pts))} pt sul periodo precedente` : null}
                     </div>
                   </div>
                 </div>
@@ -135,7 +133,7 @@ export default function Insights() {
             </Section2>
 
             <Section2 title="Categorie di spesa" action={<MetricInfo metric="categories" />}>
-              {data.cats.length === 0 ? <Card><EmptyState icon="PieChart" title="Nessuna spesa" message="Nel periodo non risultano uscite." /></Card> : (
+              {data.cats.length === 0 ? <Card><EmptyState icon="PieChart" title="Nessuna spesa" /></Card> : (
                 <>
                   <Card style={{ marginBottom: 12 }}>
                     <div className="ins-center">
@@ -149,24 +147,20 @@ export default function Insights() {
                   <div className="ui-list" role="list">
                     {data.cats.map((c) => <CategoryRow key={c.id} row={c} range={range} />)}
                   </div>
-                  <p className="t-footnote t-label-2 ui-section-foot">Variazione rispetto a {prev.label.toLowerCase()}. Tieni premuto per il trend della categoria.</p>
                 </>
               )}
             </Section2>
 
             {offset === 0 && (
-              <Section2 title="Ritmo di spesa" action={<MetricInfo metric="paceRing" />}>
+              <Section2 title="Ritmo" action={<MetricInfo metric="paceRing" />}>
                 {pace.isLoading ? <CardSkeleton h={64} /> : pace.data ? (() => {
-                  const pc = paceCopy(pace.data);
-                  return (
+                                    return (
                     <Card>
-                      <div className="t-headline">{pc.headline}{pace.data.ratio != null && <span className="t-label-2 tabular"> · {formatPercent(pace.data.ratio)} della media</span>}</div>
-                      <div className="t-footnote t-label-2" style={{ margin: '4px 0 10px' }}>
-                        {pace.data.average > 0
-                          ? <>Fino al giorno {pace.data.day}: {formatMoney(pace.data.current, { trim: true })} · media dei mesi precedenti alla stessa data {formatMoney(pace.data.average, { trim: true })}</>
-                          : pc.detail}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+                        <Money value={pace.data.current} currency={pace.data.currency} className="t-title3" trim sign="never" />
+                        <span className="t-subhead t-label-2">{paceShort(pace.data) ?? 'Storico insufficiente'}</span>
                       </div>
-                      <ProgressBar value={pace.data.average > 0 ? pace.data.current / pace.data.average : 0} tone="accent" height={8} aria-label="Spesa rispetto alla media" />
+                      {pace.data.average > 0 && <ProgressBar value={pace.data.current / Math.max(pace.data.current, pace.data.average)} tone="accent" height={6} className="ins-pace-bar" aria-label={`Spesa rispetto alla media: ${formatPercent(pace.data.ratio)}`} />}
                     </Card>
                   );
                 })() : <SectionError offline={!online} onRetry={() => pace.refetch()} />}
@@ -179,9 +173,6 @@ export default function Insights() {
                   <Card>
                     <div className="t-footnote t-label-2">Liquidità stimata a fine mese</div>
                     <Money value={forecast.data.projected} className="t-title1" currency={forecast.data.currency} />
-                    <div className="t-footnote t-label-2" style={{ marginTop: 4 }}>
-                      Oggi {formatMoney(forecast.data.liquidity, { trim: true })} − ricorrenti in arrivo {formatMoney(forecast.data.remainingRecurring, { trim: true })}
-                    </div>
                   </Card>
                 ) : <SectionError offline={!online} onRetry={() => forecast.refetch()} />}
               </Section2>
@@ -206,7 +197,7 @@ export default function Insights() {
               ) : <SectionError offline={!online} onRetry={() => fees.refetch()} />}
             </Section2>
 
-            <Section title="Ricorrenti" footer="Totale mensile stimato delle spese ricorrenti attive.">
+            <Section title="Ricorrenti">
               {recurring.isLoading ? <Row title={<Skeleton width="50%" height={14} />} /> : (
                 <Row leading={<IconTile icon="Repeat" color="indigo" />} title={recurring.isError ? 'Non disponibili' : `${recMonthly.count} attive`}
                   subtitle={recurring.isError ? undefined : 'al mese'} value={recurring.isError ? undefined : <Money value={recMonthly.total} />}
@@ -215,7 +206,7 @@ export default function Insights() {
             </Section>
 
             {data.merchants.length > 0 && (
-              <Section title="Top merchant" footer="Per spesa totale nel periodo.">
+              <Section title="Top merchant">
                 {data.merchants.map((m) => (
                   <Row key={m.name} title={m.name} subtitle={`${m.count} moviment${m.count === 1 ? 'o' : 'i'}`} value={<Money value={m.amount} />} />
                 ))}
@@ -236,7 +227,7 @@ export default function Insights() {
                   <Heatmap values={data.heat.values} titles={data.heat.titles} tone="accent"
                     aria-label={`Mappa dei giorni di spesa, ${data.heat.active} giorni con spese`} />
                 </div>
-                <p className="t-footnote t-label-2" style={{ marginTop: 8 }}>{data.heat.active} giorni con spese · più scuro = spesa maggiore</p>
+                <p className="t-footnote t-label-2" style={{ marginTop: 8 }}>{data.heat.active} giorni con spese</p>
               </Card>
             </Section2>
           </>

@@ -33,7 +33,7 @@ export default function ProfilePage() {
   return (
     <SubPage title="Profilo">
       <Stack align="center" style={{ padding: '8px 0 16px' }}><Avatar name={name || email} size={84} /></Stack>
-      <Section footer="Il nome è mostrato nell'app. La valuta predefinita è usata per nuovi movimenti e totali.">
+      <Section>
         <div className="st-field-row">
           <TextField label="Nome" value={name} onChange={(v) => setName(v)} autoComplete="name" enterKeyHint="done" placeholder="Il tuo nome" error={error ?? undefined} />
         </div>

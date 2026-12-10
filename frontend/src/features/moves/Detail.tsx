@@ -76,7 +76,7 @@ export default function MoveDetail() {
         <span className="t-subhead t-label-2">{formatDate(m.transactionDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
       </div>
 
-      {m.pending && <div className="mv-banner"><Banner tone="warning" icon="WifiOff" title="In attesa di sincronizzazione" message="Verrà inviato appena sei online." /></div>}
+      {m.pending && <div className="mv-banner"><Banner tone="warning" icon="WifiOff" title="In attesa di sincronizzazione" /></div>}
       {needsReview(m) && (
         <div className="mv-banner">
           <Banner tone="info" icon="Sparkles" title="Da rivedere" message="Categoria e titolo suggeriti dall’AI."

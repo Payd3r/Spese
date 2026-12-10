@@ -55,7 +55,7 @@ function Hero({ data, history, loadingHistory }: { data: Overview; history: Hist
       <div className="wl-chart">
         {loadingHistory ? <Skeleton height={176} radius={14} />
           : values.length < 2 ? (
-            <p className="t-footnote t-label-2" style={{ textAlign: 'center', padding: '28px 0' }}>Il grafico si popola con uno snapshot al giorno e a ogni sincronizzazione.</p>
+            <p className="t-footnote t-label-2" style={{ textAlign: 'center', padding: '28px 0' }}>Dati insufficienti per il grafico.</p>
           ) : <LineChart values={values} labels={labels} height={150} format={fmt} aria-label={`Andamento del patrimonio netto, da ${fmt(first)} a ${fmt(last)}`} />}
       </div>
       <div className="wl-range">
@@ -128,8 +128,8 @@ export default function Wealth() {
   return (
     <Page onRefresh={active ? refresh : undefined} aria-label="Patrimonio">
       <NavBar title="Patrimonio" trailing={<IconButton icon="RefreshCw" label="Aggiorna prezzi e Kraken" disabled={syncing} aria-busy={syncing} onClick={sync} className={syncing ? 'is-spinning' : undefined} />} />
-      {!online && data && <Banner className="wl-banner" tone="warning" title="Sei offline" message="Mostro gli ultimi dati salvati." />}
-      {overview.isError && data && online && <Banner className="wl-banner" tone="warning" title="Dati non aggiornati" message="Tira giù per riprovare." />}
+      {!online && data && <Banner className="wl-banner" tone="warning" title="Sei offline" />}
+      {overview.isError && data && online && <Banner className="wl-banner" tone="warning" title="Dati non aggiornati" />}
 
       {overview.isLoading ? (
         <div className="wl-skel" aria-busy="true" aria-label="Caricamento patrimonio">
@@ -137,7 +137,7 @@ export default function Wealth() {
           <div className="ui-list"><SkeletonRows count={4} /></div>
         </div>
       ) : failed ? (
-        <EmptyState icon="WifiOff" title="Patrimonio non disponibile" message={online ? 'Impossibile caricare i dati. Riprova tra poco.' : 'Sei offline e non ci sono dati salvati.'}
+        <EmptyState icon="WifiOff" title="Patrimonio non disponibile" message={online ? undefined : 'Nessun dato salvato.'}
           action={<Button variant="tinted" size="medium" onClick={() => overview.refetch()}>Riprova</Button>} />
       ) : data && (
         <>
@@ -156,11 +156,11 @@ export default function Wealth() {
           <Section title="Investimenti" action={<MetricInfo metric="investments" />}
             footer={unconfirmed > 0 ? `${unconfirmed === 1 ? '1 posizione ha' : `${unconfirmed} posizioni hanno`} quote stimate: tocca per inserire quelle esatte.` : undefined}>
             {data.holdings.length === 0
-              ? <Row title="Nessuna posizione" subtitle="Le posizioni compariranno qui." />
+              ? <Row title="Nessuna posizione" />
               : data.holdings.map((h) => <HoldingRow key={h.id} h={h} />)}
-            {data.holdings.length > 0 && <Row title="ETF" subtitle="Quote × ultimo prezzo" value={<Money value={data.fineco.etfValue} currency={cur} style={LABEL} />} />}
+            {data.holdings.length > 0 && <Row title="ETF" value={<Money value={data.fineco.etfValue} currency={cur} style={LABEL} />} />}
             {(data.fineco.cashResidual > 0 || data.fineco.unallocated > 0) && (
-              <Row title="Liquidità residua e non allocato" subtitle="Valutati al costo" value={<Money value={data.fineco.cashResidual + data.fineco.unallocated} currency={cur} style={LABEL} />} />
+              <Row title="Liquidità residua e non allocato" value={<Money value={data.fineco.cashResidual + data.fineco.unallocated} currency={cur} style={LABEL} />} />
             )}
             <Row title="Totale investimenti" value={<Money value={data.fineco.value} currency={cur} style={LABEL} />} subtitle={`Versato ${formatMoney(data.fineco.netInvested, { currency: cur, trim: true })}`}>
               <span className="t-footnote">
@@ -171,7 +171,7 @@ export default function Wealth() {
 
           <Section title="Conti di liquidità" action={<MetricInfo metric="liquidity" />}>
             {accounts.isLoading ? <SkeletonRows count={2} />
-              : liquidity.length === 0 ? <Row title="Nessun conto" subtitle="Aggiungi un conto da Altro › Conti." />
+              : liquidity.length === 0 ? <Row title="Nessun conto" />
               : liquidity.map((a) => (
                 <Row key={a.id} leading={<IconTile icon={a.icon || 'Landmark'} seed={a.name} />} title={a.name} accessory="chevron"
                   value={<Money value={a.balance} currency={a.currency} style={LABEL} />} onClick={() => nav.push(`/wealth/account/${a.id}`)} />
@@ -181,7 +181,7 @@ export default function Wealth() {
 
           {data.receivables > 0 && (
             <Section title="Prestiti da riavere" action={<MetricInfo metric="receivables" />}>
-              <Row leading={<IconTile icon="HandCoins" color="orange" />} title="Da riavere" subtitle="Capitale meno rimborsi, prestiti attivi" accessory="chevron"
+              <Row leading={<IconTile icon="HandCoins" color="orange" />} title="Da riavere" accessory="chevron"
                 value={<Money value={data.receivables} currency={cur} style={LABEL} />} onClick={() => nav.push('/more/loans')} />
             </Section>
           )}
@@ -207,7 +207,7 @@ export default function Wealth() {
           </Section>
 
           <Section title="Impostazioni">
-            <Row leading={<IconTile icon="Settings" color="gray" />} title="Impostazioni patrimonio" subtitle="Capitale base, liquidità residua, rettifica Kraken" accessory="chevron"
+            <Row leading={<IconTile icon="Settings" color="gray" />} title="Impostazioni patrimonio" accessory="chevron"
               onClick={() => (settings.data ? openWealthSettings(settings.data) : toast('Impostazioni non disponibili'))} />
           </Section>
         </>

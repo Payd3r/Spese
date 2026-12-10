@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useAuth } from '@/contexts/AuthContext';
 import { SyncProvider } from '@/contexts/SyncContext';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { preloadCache, hasCacheData } from '@/lib/cacheManager';
+import { queryClient, persister, PERSIST_MAX_AGE, PERSIST_BUSTER, shouldPersist } from '@/lib/queryClient';
+import { prefetchMainTabs, prefetchData } from '@/lib/prefetch';
+import { hideSplash } from '@/native/splash';
 import { SheetHost } from '@/native/sheet/SheetHost';
 import { OverlayHost } from '@/native/overlays';
 import { ToastHost } from '@/native/ToastHost';
@@ -18,9 +21,29 @@ import { OfflineBanner } from './OfflineBanner';
 import { maybeSuggestInstall } from './sheets/InstallSheet';
 import './routes';
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 1 } },
-});
+let splashHidden = false;
+function revealApp() { if (!splashHidden) { splashHidden = true; hideSplash(); } }
+// hard cap: never keep the splash longer than 2.5s from page load
+window.setTimeout(revealApp, Math.max(0, 2500 - performance.now()));
+
+/** Hide the splash once the shell is mounted and either cached data is shown or the first fetches settled. */
+function useRevealWhenReady(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const cache = queryClient.getQueryCache();
+    const check = () => {
+      const hasData = cache.getAll().some((q) => q.state.data !== undefined);
+      if (hasData || queryClient.isFetching() === 0) { revealApp(); return true; }
+      return false;
+    };
+    // wait one frame so the restored/cached screen has painted
+    let unsub = () => {};
+    const raf = requestAnimationFrame(() => {
+      if (!check()) unsub = cache.subscribe(() => { if (check()) unsub(); });
+    });
+    return () => { cancelAnimationFrame(raf); unsub(); };
+  }, [enabled]);
+}
 
 function openTxFromUrl(url: string) {
   try {
@@ -35,6 +58,8 @@ function Shell() {
   const { isAuthenticated } = useAuth();
   const online = useOnlineStatus();
   useState(() => { initNav(); return true; });
+  useRevealWhenReady(true);
+  useEffect(() => { prefetchMainTabs(); prefetchData(); }, []);
 
   // deep links: push notification ?tx=<id> and SW postMessage
   useEffect(() => {
@@ -77,7 +102,8 @@ function Shell() {
 }
 
 function Root() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoaded } = useAuth();
+  useEffect(() => { if (isLoaded && !isAuthenticated) revealApp(); }, [isLoaded, isAuthenticated]);
   // sheets/overlays can render sync-aware content (SyncSheet): they must live inside SyncProvider when signed in
   const hosts = (
     <ErrorBoundary onError={() => { dismissAllSheets(); toast.error('Errore nella schermata'); }}>
@@ -101,10 +127,18 @@ function Root() {
 export default function App() {
   return (
     <ErrorBoundary fallback={(reset) => <CrashScreen reset={reset} />}>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister,
+          maxAge: PERSIST_MAX_AGE,
+          buster: PERSIST_BUSTER,
+          dehydrateOptions: { shouldDehydrateQuery: shouldPersist },
+        }}
+      >
         <Root />
         <ToastHost />
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </ErrorBoundary>
   );
 }

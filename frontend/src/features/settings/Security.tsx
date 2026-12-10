@@ -87,13 +87,13 @@ export default function Security() {
       <LoadState loading={loading} error={data ? null : error} onRetry={reload} />
       {data && (
         <>
-          <Section title="Password" footer={data.hasPassword ? 'Usata per accedere con username e password.' : 'Imposta una password per accedere anche senza passkey.'}>
+          <Section title="Password">
             <Row leading={<Tile icon="KeyRound" color="orange" />} title={data.hasPassword ? 'Cambia password' : 'Imposta password'} accessory="chevron" disabled={!online}
               subtitle={data.hasPassword ? 'Impostata' : 'Non impostata'}
               onClick={() => presentSheet(createElement(PasswordSheet, { hasPassword: data.hasPassword, username: email, onDone: () => { void reload(); } }))} />
           </Section>
 
-          <Section title="Passkey" footer="Accedi con Face ID senza password.">
+          <Section title="Passkey">
             {data.passkeys.length === 0 && <Row title="Nessuna passkey registrata" />}
             {data.passkeys.map((p) => (
               <Row key={p.id} leading={<Tile icon="Fingerprint" color="blue" />} title={p.name} subtitle={`Aggiunta il ${fmtDate(p.createdAt)}`}
@@ -102,7 +102,7 @@ export default function Security() {
             <Row leading={<Tile icon="Plus" color="green" />} title="Aggiungi passkey" accessory={busyPk ? undefined : 'chevron'} disabled={busyPk || !online} onClick={addPasskey} />
           </Section>
 
-          <Section title="Sessioni attive" footer="Tocca una sessione per revocarla.">
+          <Section title="Sessioni attive">
             {data.sessions.length === 0 ? <Row title="Nessuna sessione" /> : data.sessions.map((s) => (
               <Row key={s.id} leading={<Tile icon="Smartphone" color="gray" />} title={s.current ? 'Questo dispositivo' : 'Altra sessione'}
                 subtitle={<>Avviata {fmtDateTime(s.createdAt)}<br />Scade il {fmtDate(s.expiresAt)}</>}

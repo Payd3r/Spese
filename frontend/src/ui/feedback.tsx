@@ -12,24 +12,13 @@ export function Spinner({ size = 20, className, label }: { size?: number; classN
 }
 
 export interface SkeletonProps { width?: number | string; height?: number | string; radius?: number | string; circle?: boolean; className?: string; style?: React.CSSProperties }
+/**
+ * Shimmer placeholder. Sober: a flat --fill-3 block with a soft highlight sweeping over it (transform only, GPU).
+ * Honors prefers-reduced-motion (static block). For page-level layouts use SkeletonRow/Card/Chart/List/Hero/Section (skeletons.tsx).
+ */
 export function Skeleton({ width = '100%', height = 16, radius = 8, circle, className, style }: SkeletonProps) {
-  return <span aria-hidden className={cx('ui-skeleton', className)} style={{ display: 'block', width: circle ? height : width, height, borderRadius: circle ? '50%' : radius, ...style }} />;
+  return <span aria-hidden className={cx('ui-skeleton', className)} style={{ width: circle ? height : width, height, borderRadius: circle ? '50%' : radius, ...style }} />;
 }
-/** Skeleton rows matching Row layout. */
-export function SkeletonRows({ count = 4, leading = true }: { count?: number; leading?: boolean }) {
-  return (
-    <div className="ui-list" aria-busy="true" aria-label="Caricamento">
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className={cx('ui-row', leading && 'has-lead')}>
-          {leading && <span className="ui-row-lead"><Skeleton width={29} height={29} radius={7} /></span>}
-          <span className="ui-row-main" style={{ gap: 6 }}><Skeleton width="55%" height={14} /><Skeleton width="35%" height={11} /></span>
-          <Skeleton width={56} height={14} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export interface EmptyStateProps { icon?: IconName; title: string; message?: string; action?: React.ReactNode; className?: string }
 export function EmptyState({ icon = 'Inbox', title, message, action, className }: EmptyStateProps) {
   return (

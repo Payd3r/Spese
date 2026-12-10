@@ -23,11 +23,11 @@ export default function Recurring() {
       <div className="mg-pad">
         {isLoading && <SkeletonRows count={4} />}
         {error && !data && <Banner tone="negative" title="Impossibile caricare le ricorrenti" message={errMsg(error)} action={<Button size="small" variant="tinted" onClick={() => refetch()}>Riprova</Button>} />}
-        {data && data.length === 0 && <EmptyState icon="Repeat" title="Nessuna spesa ricorrente" message="Affitto, abbonamenti, rate: aggiungile per avere previsioni più precise." action={<Button onClick={add}>Nuova ricorrente</Button>} />}
+        {data && data.length === 0 && <EmptyState icon="Repeat" title="Nessuna spesa ricorrente" action={<Button onClick={add}>Nuova ricorrente</Button>} />}
         {data && data.length > 0 && (
           <>
             <div className="mg-sum"><span className="t-subhead t-label-2">Totale mensile</span><span className="t-title2"><Money value={total} /></span></div>
-            <Section footer="Il totale mensile conta solo le ricorrenti attive; trimestrali e annuali sono ripartite sui mesi.">
+            <Section>
               {data.map((r) => {
                 const c = cats.find((x) => x.id === r.categoryId);
                 const a = accounts.find((x) => x.id === r.accountId);

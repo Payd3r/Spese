@@ -4,7 +4,8 @@ import { NavBar } from './NavBar';
 import { Section, Row, Card, Stack } from './layout';
 import { Button, IconButton, Segmented, Switch, Stepper, Slider, Chip, Badge, IconTile, ProgressBar, Ring, Avatar } from './controls';
 import { TextField, AmountField, TextArea, SearchField, DateField, SelectRow } from './fields';
-import { Skeleton, SkeletonRows, Spinner, EmptyState, InlineError, Banner } from './feedback';
+import { Skeleton, Spinner, EmptyState, InlineError, Banner } from './feedback';
+import { SkeletonRows, SkeletonRow, SkeletonList, SkeletonSection, SkeletonCard, SkeletonChart, SkeletonHero } from './skeletons';
 import { Money, Delta, Sparkline, LineChart, BarChart, DonutChart, StackedBar, Heatmap } from './data';
 import { Icon, CategoryIcon } from './Icon';
 import { applyAppearance, ACCENTS, CATEGORY_TOKENS, type AccentName } from './lib/colors';
@@ -56,6 +57,7 @@ export default function Catalog() {
       <Section title="Importi" list={false}>
         <Card><Stack gap={8}>
           <Money hero value={12847.35} />
+          <Money hero value={-1284.35} colored /><Money hero value={4210.07} colored sign="always" />
           <Stack dir="h" gap={12} align="center"><Money value={-42.9} colored /><Money value={1250} sign="always" colored /><Delta value={0.124} /><Delta value={0.08} inverse /><Delta value={-35.2} mode="money" /></Stack>
         </Stack></Card>
       </Section>
@@ -103,6 +105,8 @@ export default function Catalog() {
             <Chip onRemove={() => {}}>Filtro</Chip><Badge tone="accent">3</Badge><Badge tone="negative">9+</Badge><Badge tone="positive">OK</Badge><Badge dot tone="warning">avviso</Badge>
           </Stack>
           <ProgressBar value={0.62} aria-label="62%" />
+          <ProgressBar value={0.04} height={8} tone="positive" label="Restituito" valueLabel="€ 40 / € 1.000" />
+          <ProgressBar value={0.8} height={4} tone="negative" label="Budget" valueLabel="80%" />
           <Stack dir="h" gap={16}><Ring value={0.72} aria-label="72%"><span className="t-footnote">72%</span></Ring><Ring value={1.2} tone="negative" size={44} stroke={5} /></Stack>
         </Stack></Card>
       </Section>
@@ -124,6 +128,24 @@ export default function Catalog() {
           <Card><Stack dir="h" gap={12} align="center"><Spinner label="Caricamento" /><Skeleton width={120} height={14} /></Stack></Card>
           <SkeletonRows count={3} />
           <Card><EmptyState icon="Inbox" title="Nessun movimento" message="Aggiungi la prima spesa." action={<Button size="medium">Nuovo movimento</Button>} /></Card>
+        </Stack>
+      </Section>
+
+      <Section title="Icone custom" list={false}>
+        <Card><div className="cat-block"><Stack dir="h" gap={18} wrap>
+          {['AppLogo', 'Wallet', 'Home', 'ShoppingCart', 'ShoppingBag', 'Car', 'Utensils', 'Receipt', 'PiggyBank', 'Plane', 'Banknote', 'Sync', 'TabToday', 'TabMoves', 'TabWealth', 'TabInsights', 'TabMore'].map((n) => <Icon key={n} name={n} size={28} label={n} />)}
+        </Stack></div></Card>
+      </Section>
+
+      <Section title="Skeleton" list={false}>
+        <Stack gap={16}>
+          <SkeletonHero />
+          <SkeletonCard lines={2}><SkeletonChart kind="line" /></SkeletonCard>
+          <SkeletonCard lines={1}><SkeletonChart kind="bar" /></SkeletonCard>
+          <SkeletonCard lines={1}><SkeletonChart kind="donut" legend={3} /></SkeletonCard>
+          <SkeletonSection count={3} />
+          <SkeletonList count={2} leading={false} subtitle={false} />
+          <div className="ui-list"><SkeletonRow leading="circle" /></div>
         </Stack>
       </Section>
 

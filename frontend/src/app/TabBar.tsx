@@ -1,18 +1,19 @@
-import { Home, ArrowLeftRight, Wallet, PieChart, Ellipsis, Plus, type LucideIcon } from 'lucide-react';
+import { Plus, HandCoins, ArrowDownLeft, ArrowUpRight, ArrowLeftRight } from 'lucide-react';
+import { Icon } from '@/ui/Icon';
 import { useRef } from 'react';
 import { navStore, switchTab } from './nav/store';
 import { TABS, type TabId } from './nav/registry';
 import { badgeStore, openNewTransaction, type NewKind } from './quick';
 import { haptic } from '@/native/haptics';
 import { contextMenu } from '@/native/overlays';
-import { HandCoins, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 
-const META: Record<TabId, { label: string; Icon: LucideIcon }> = {
-  today: { label: 'Oggi', Icon: Home },
-  moves: { label: 'Movimenti', Icon: ArrowLeftRight },
-  wealth: { label: 'Patrimonio', Icon: Wallet },
-  insights: { label: 'Analisi', Icon: PieChart },
-  more: { label: 'Altro', Icon: Ellipsis },
+/** Icon + label are ALWAYS rendered for every tab (iOS 26 tab bar): the active state only changes color/background. */
+const META: Record<TabId, { label: string; icon: string }> = {
+  today: { label: 'Oggi', icon: 'TabToday' },
+  moves: { label: 'Movimenti', icon: 'TabMoves' },
+  wealth: { label: 'Patrimonio', icon: 'TabWealth' },
+  insights: { label: 'Analisi', icon: 'TabInsights' },
+  more: { label: 'Altro', icon: 'TabMore' },
 };
 
 export function TabBar() {
@@ -47,7 +48,7 @@ export function TabBar() {
     <nav className="nv-tabbar" aria-label="Navigazione principale">
       <div className="nv-tabbar-pill glass" role="tablist">
         {TABS.map((t) => {
-          const { label, Icon } = META[t];
+          const { label, icon } = META[t];
           const b = badges[t];
           const on = active === t;
           return (
@@ -57,7 +58,7 @@ export function TabBar() {
               onClick={() => { haptic('selection'); switchTab(t); }}
             >
               <span className="nv-tab-ico">
-                <Icon size={24} strokeWidth={on ? 2.1 : 1.75} />
+                <Icon name={icon} size={24} strokeWidth={1.75} />
                 {!!b && <span className="nv-badge">{b > 99 ? '99+' : b}</span>}
               </span>
               <span className="nv-tab-label">{label}</span>

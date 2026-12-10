@@ -39,7 +39,7 @@ export default function Ai() {
       <LoadState loading={loading} error={data ? null : error} onRetry={reload} />
       {s && (
         <>
-          <Section title="Stato" footer="Il worker gira automaticamente alle 12:30 e alle 19:30.">
+          <Section title="Stato">
             <Row leading={<Tile icon="Bot" color="purple" />} title="Modello" subtitle={s.model} value={<span className={s.reachable ? 'st-ok' : 'st-err'}>{s.reachable ? 'Online' : 'Non raggiungibile'}</span>} />
             <Row title="Elaborazione" value={running ? `${s.run.done + s.run.failed}/${s.run.total}` : `Ultima ${ago(s.run.finishedAt)}`} />
             {Object.keys(LABELS).map((k) => <Row key={k} title={LABELS[k]} value={s.counts[k] ?? 0} />)}
@@ -50,7 +50,7 @@ export default function Ai() {
             <Button loading={busy === 'run'} disabled={!online || running} leading={<Icon name="Sparkles" size={18} />} onClick={() => act('run', () => api.ai.run(), 'Elaborazione avviata')}>Esegui AI ora</Button>
           </div>
 
-          <Section title="Riprocessa intervallo" footer="Solo movimenti bancari non ancora confermati da te.">
+          <Section title="Riprocessa intervallo">
             <DateField label="Dal" value={from} max={to} onChange={setFrom} />
             <DateField label="Al" value={to} min={from} onChange={setTo} />
             <div className="st-field-row">
@@ -58,7 +58,7 @@ export default function Ai() {
             </div>
           </Section>
 
-          <Section title="Parametri" footer="Giorni analizzati dall'elaborazione automatica.">
+          <Section title="Parametri">
             <div className="st-field-row">
               <TextField label="Finestra automatica (giorni)" value={lb} onChange={setLookback} inputMode="numeric" enterKeyHint="done" />
               <Button variant="tinted" size="medium" loading={busy === 'lb'} disabled={!online || lb === data?.lookback || !/^\d+$/.test(lb)}

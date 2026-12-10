@@ -81,7 +81,7 @@ export default function Notifications() {
       {st && !st.supported && !needsInstall && <div className="st-pad" style={{ marginBottom: 12 }}><Banner tone="negative" title="Non supportate" message="Questo browser non supporta le notifiche push." /></div>}
       {denied && <div className="st-pad" style={{ marginBottom: 12 }}><Banner tone="warning" title="Permesso negato" message="Riattivalo da Impostazioni di iOS → Notifiche → Tracking Spese." /></div>}
 
-      <Section footer="Avvisi per nuove spese bancarie, consensi in scadenza e movimenti da rivedere.">
+      <Section>
         <Row leading={<Tile icon="Bell" color="red" />} title="Notifiche push" accessory={<Switch aria-label="Notifiche push" checked={on} disabled={!st || !st.supported || denied || busy || !online || needsInstall} onChange={toggle} />} />
       </Section>
       <Section title="Stato">

@@ -62,21 +62,21 @@ export default function About() {
         <Row leading={<Tile icon="ShieldCheck" color="indigo" />} title="Privacy" accessory="chevron" onClick={() => nav.push('/more/privacy')} />
       </Section>
 
-      <Section title="Esporta dati" footer="Scarica movimenti (CSV) o l'archivio completo con conti e categorie (JSON).">
+      <Section title="Esporta dati">
         <div className="st-field-row" style={{ flexDirection: 'row' }}>
           <Button variant="tinted" size="medium" fullWidth loading={exporting === 'csv'} disabled={!online || !!exporting} onClick={() => download('csv')}>CSV</Button>
           <Button variant="tinted" size="medium" fullWidth loading={exporting === 'json'} disabled={!online || !!exporting} onClick={() => download('json')}>JSON</Button>
         </div>
       </Section>
 
-      <Section title="Webhook spesa rapida" footer="POST con header Authorization: Bearer (chiave WEBHOOK_API_KEY del server), per esempio da un'automazione Comandi.">
+      <Section title="Webhook spesa rapida">
         <div className="st-field-row">
           <Copyable value={webhookUrl()} label="URL copiato"><span className="t-footnote st-mono">{webhookUrl()}</span></Copyable>
           <Button variant="tinted" size="small" onClick={() => copyText(webhookUrl(), 'URL copiato')}>Copia URL</Button>
         </div>
       </Section>
 
-      <Section title="Diagnostica" footer="Copia un riepilogo tecnico (nessun dato finanziario) da condividere in caso di problemi.">
+      <Section title="Diagnostica">
         <div className="st-field-row"><Button variant="tinted" size="medium" onClick={() => copyText(diagnostics(), 'Diagnostica copiata')}>Copia diagnostica</Button></div>
       </Section>
     </SubPage>

@@ -71,7 +71,12 @@
   --page-x: 16px;
 
   /* radii */
-  --r-xs: 8px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 26px; --r-sheet: 38px; --r-pill: 999px;
+  --r-xs: 8px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 26px; --r-pill: 999px;
+  /* concentric corners: iPhone 15 Pro display radius ~55pt. A floating panel inset by m from the screen edge has radius = --screen-r - m. */
+  --screen-r: 55px; --sheet-m: 8px;
+  --r-sheet: calc(var(--screen-r) - var(--sheet-m));   /* floating sheet / action sheet: 47px */
+  --r-sheet-docked: 38px;                              /* sheet docked on the keyboard: top corners only */
+  --r-alert: 34px;                                     /* centered alert (not anchored to the screen edge) */
   /* spacing 4pt */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px;
 

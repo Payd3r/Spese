@@ -12,8 +12,9 @@
 /* day groups */
 .mv-groups { padding: 0 var(--page-x); }
 .mv-day { margin-bottom: 14px; content-visibility: auto; contain-intrinsic-size: auto 240px; }
-.mv-day-head { position: sticky; top: var(--navbar-h); z-index: 5; display: flex; justify-content: space-between; align-items: center; margin: 0 calc(-1 * var(--page-x)); padding: 6px calc(var(--page-x) + 14px); min-height: 30px; color: var(--label-2); text-transform: capitalize; border-radius: 0; box-shadow: none; border-width: 0 0 .5px 0; }
-.mv-day-name { font-weight: 600; }
+.mv-day-head { position: sticky; top: calc(var(--navbar-h) - 1px); z-index: 5; display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3, 12px); margin: 0 calc(-1 * var(--page-x)); padding: 8px calc(var(--page-x) + 16px) 6px; background: var(--bg); color: var(--label-2); text-transform: capitalize; }
+.mv-day-name { font-weight: 600; flex: none; white-space: nowrap; }
+.mv-day-total { flex: none; white-space: nowrap; margin-left: auto; }
 .mv-day-list { background: var(--surface); border-radius: var(--r-lg); overflow: hidden; margin-top: 6px; }
 .mv-flat { margin: 0 var(--page-x); }
 .mv-section { margin: 0 var(--page-x); }
@@ -102,3 +103,5 @@
   .mv-sw-fg { transition: none !important; }
 }
 .nv-sheet .ui-input input:focus, .nv-sheet .ui-input textarea:focus, .mv-page .ui-search input:focus { outline: none; }
+.mv-day-skel { display: flex; justify-content: space-between; padding: 8px 16px 6px; }
+.mv-day-list .ui-list { background: none; }

@@ -1,10 +1,8 @@
 import axios, { AxiosError } from 'axios';
 import { getAuthToken, removeAuthToken } from './authStorage';
-import { getIsOnline } from '../hooks/useOnlineStatus';
+import { getIsOnline, reportReachable, reportSuspect, probe } from './connectivity';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
-
-let serverReachable = true;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -18,7 +16,6 @@ apiClient.interceptors.request.use(
   async (config) => {
     const token = getAuthToken();
     if (token) {
-      config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -28,18 +25,17 @@ apiClient.interceptors.request.use(
 
 apiClient.interceptors.response.use(
   (response) => {
-    serverReachable = true;
+    reportReachable();
     return response;
   },
   (error: AxiosError) => {
+    if (error.response && ![502, 503, 504].includes(error.response.status)) reportReachable();
+    else if (isNetworkError(error)) reportSuspect(); // verified by a probe round, never flips the state alone
+
     if (error.response?.status === 401) {
       removeAuthToken();
       // handled by AuthContext (shows the login screen in place, no reload)
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('auth:unauthorized'));
-    }
-    
-    if (isNetworkError(error)) {
-      serverReachable = false;
     }
     
     return Promise.reject(error);
@@ -242,37 +238,20 @@ export function isOnline(): boolean {
 }
 
 export function isServerReachable(): boolean {
-  return serverReachable;
+  return getIsOnline();
 }
 
 export function isFullyOnline(): boolean {
-  return isOnline() && isServerReachable();
+  return getIsOnline();
 }
 
+/** Force a verification round (3 pings max); resolves to the real state. */
 export async function checkServerHealth(): Promise<boolean> {
-  if (!isOnline()) {
-    serverReachable = false;
-    return false;
-  }
-
-  try {
-    await axios.get('/health', {
-      timeout: 2000,
-      validateStatus: (status) => status === 200,
-    });
-    serverReachable = true;
-    return true;
-  } catch (error: any) {
-    if (isNetworkError(error)) {
-      serverReachable = false;
-    } else {
-      serverReachable = true;
-    }
-    return serverReachable;
-  }
+  return probe();
 }
 
 function isNetworkError(error: AxiosError): boolean {
+  if (error.code === 'ERR_CANCELED') return false;
   if (!error.response) {
     return true;
   }
@@ -287,5 +266,5 @@ function isNetworkError(error: AxiosError): boolean {
   
   return networkErrorCodes.includes(error.code || '') || 
          error.message.includes('Network Error') ||
-         error.message.includes('timeout');
+         error.code === 'ECONNABORTED';
 }

@@ -32,7 +32,7 @@ export default function SyncPage() {
 
   return (
     <SubPage title="Sincronizzazione" onRefresh={reload}>
-      <Section title="App" footer="Le operazioni fatte offline vengono inviate appena torna la connessione.">
+      <Section title="App">
         <Row leading={<Tile icon="Wifi" color="green" />} title="Connessione"
           value={<span className={sync.isFullyOnline ? 'st-ok' : 'st-warn'}>{sync.isFullyOnline ? 'Online' : sync.isOnline ? 'Server non raggiungibile' : 'Offline'}</span>} />
         <Row leading={<Tile icon="Inbox" color="orange" />} title="Coda offline" accessory="chevron" value={sync.pendingCount} onClick={() => openSyncSheet()} />
@@ -41,7 +41,7 @@ export default function SyncPage() {
       <LoadState loading={loading} error={data ? null : error} onRetry={reload} />
       {data && (
         <>
-          <Section title="Banche" footer="Lo stato è solo in lettura: la sincronizzazione bancaria si avvia da Banche.">
+          <Section title="Banche">
             {data.banks?.length ? data.banks.map((s) => (
               <Row key={s.id} leading={<Tile icon="Landmark" color="indigo" />} title={s.aspsp_name}
                 subtitle={s.last_sync_error ? <span className="st-err">{friendlyError(s.last_sync_error)}</span> : undefined} value={ago(s.last_sync_at)} />

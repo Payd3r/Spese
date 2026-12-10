@@ -59,17 +59,18 @@ html:not(.kb-open) .vv-box { top: 0; height: 100%; }
 }
 html.kb-open .nv-tabbar { transform: translateY(160%); opacity: 0; }
 .nv-tabbar-pill {
-  flex: 1; min-width: 0; height: 56px; border-radius: var(--r-pill); display: flex; align-items: stretch; padding: 3px; gap: 0; pointer-events: auto;
+  flex: 1; min-width: 0; height: 56px; border-radius: var(--r-pill); display: flex; align-items: stretch; padding: 3px 2px; gap: 0; pointer-events: auto;
   box-shadow: var(--glass-highlight), 0 6px 24px rgba(0,0,0,.18);
 }
 .nv-tab {
-  flex: 1; min-width: 0; border-radius: var(--r-pill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  flex: 1 1 0; min-width: 0; padding: 0 1px; border-radius: var(--r-pill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   color: var(--label-2); transition: background var(--dur-2), color var(--dur-2), transform var(--dur-1) var(--ease-out);
 }
 .nv-tab:active { transform: scale(.94); }
 .nv-tab.is-active { color: var(--accent); background: var(--fill-3); }
-.nv-tab-ico { position: relative; display: block; height: 24px; }
-.nv-tab-label { font: 500 10px/12px var(--font); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.nv-tab-ico { position: relative; display: grid; place-items: center; width: 24px; height: 24px; flex: none; }
+.nv-tab-ico > svg { width: 24px; height: 24px; }
+.nv-tab-label { display: block; flex: none; font: 500 10px/12px var(--font); letter-spacing: -.1px; white-space: nowrap; overflow: visible; text-align: center; max-width: none; color: inherit; }
 .nv-badge {
   position: absolute; top: -4px; left: 14px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--negative); color: #fff;
   font: 600 11px/16px var(--font); text-align: center; font-variant-numeric: tabular-nums;
@@ -111,20 +112,22 @@ html.kb-open .nv-offline { opacity: 0; pointer-events: none; }
 .nv-sheet-layer:has(.nv-sheet[data-detent="large"]) .nv-scrim { background: rgba(0,0,0,.24); }
 .nv-large-probe { position: absolute; left: 0; top: 0; width: 1px; height: calc(100% - var(--sat) - 16px); visibility: hidden; pointer-events: none; }
 .nv-sheet {
-  position: absolute; left: 6px; right: 6px; bottom: 6px; pointer-events: auto; display: flex; flex-direction: column; overflow: hidden;
+  position: absolute; left: var(--sheet-m); right: var(--sheet-m); bottom: var(--sheet-m); pointer-events: auto; display: flex; flex-direction: column; overflow: hidden;
   border-radius: var(--r-sheet); outline: none; color: var(--label);
   background: var(--surface);
   box-shadow: var(--glass-highlight), 0 -2px 40px rgba(0,0,0,.22);
-  transform: translate3d(0, calc(100% + 16px), 0); transform-origin: 50% 100%;
-  transition: transform .5s var(--ease-spring), height .45s var(--ease-spring);
+  transform: translate3d(0, calc(100% + var(--sheet-m) + 8px), 0); transform-origin: 50% 100%;
+  transition: transform .5s var(--ease-spring), height .45s var(--ease-spring), left .3s var(--ease-spring), right .3s var(--ease-spring), bottom .3s var(--ease-spring), border-radius .3s var(--ease-spring);
   will-change: transform; overscroll-behavior: contain;
 }
+/* Keyboard open: the sheet docks on the keyboard (full width, square bottom corners, top radius kept in 38-55). */
+html.kb-open .nv-sheet { left: 0; right: 0; bottom: 0; border-radius: var(--r-sheet-docked) var(--r-sheet-docked) 0 0; }
 .nv-sheet[data-detent="large"] { height: calc(100% - var(--sat) - 16px); }
 .nv-sheet[data-detent="medium"] { height: min(56%, calc(100% - var(--sat) - 16px)); min-height: min(360px, calc(100% - var(--sat) - 16px)); }
 .nv-sheet[data-detent="auto"] { height: auto; max-height: calc(100% - var(--sat) - 16px); }
 .nv-sheet-layer.is-open .nv-sheet { transform: translate3d(0,0,0); }
 .nv-sheet-layer.is-open.is-covered .nv-sheet { transform: scale(.93) translate3d(0,-14px,0); filter: brightness(.7); }
-.nv-sheet-layer.is-closing .nv-sheet { transform: translate3d(0, calc(100% + 16px), 0); }
+.nv-sheet-layer.is-closing .nv-sheet { transform: translate3d(0, calc(100% + var(--sheet-m) + 8px), 0); }
 .nv-sheet-layer.is-closing .nv-scrim { opacity: 0; }
 .nv-grabber-area { flex: none; height: 22px; display: grid; place-items: center; touch-action: none; }
 .nv-grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--label-4); display: block; margin-top: 3px; }
@@ -132,10 +135,10 @@ html.kb-open .nv-offline { opacity: 0; pointer-events: none; }
 .nv-sheet-title { text-align: center; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nv-sheet-slot { display: flex; align-items: center; min-width: 0; }
 .nv-sheet-slot.is-trail { justify-content: flex-end; }
-.nv-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(var(--sab) + 8px); }
+.nv-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: max(8px, calc(var(--sab) - var(--sheet-m) + 4px)); }
 .nv-sheet-body.is-noscroll { overflow: hidden; display: flex; flex-direction: column; }
 .nv-sheet-foot {
-  flex: none; padding: 10px 16px max(12px, calc(var(--sab) - 6px)); border-top: .5px solid var(--separator);
+  flex: none; padding: 10px 20px max(14px, calc(var(--sab) - var(--sheet-m) + 4px)); border-top: .5px solid var(--separator);
   background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 .nv-sheet-body:has(+ .nv-sheet-foot) { padding-bottom: 12px; }
@@ -180,7 +183,7 @@ html.kb-open .nv-sheet-body { padding-bottom: 12px; }
 .nv-ov { position: absolute; inset: 0; pointer-events: auto; }
 .nv-alert-wrap { display: grid; place-items: center; }
 .nv-alert {
-  position: relative; width: 270px; border-radius: 14px; overflow: hidden; text-align: center; color: var(--label);
+  position: relative; width: 270px; border-radius: var(--r-alert); overflow: hidden; text-align: center; color: var(--label);
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   transform: scale(1.12); opacity: 0; transition: transform .28s var(--ease-spring), opacity .2s;
 }
@@ -197,10 +200,10 @@ html.kb-open .nv-sheet-body { padding-bottom: 12px; }
 .nv-alert-btns:not(.is-row) .nv-alert-btn + .nv-alert-btn { border-top: .5px solid var(--separator); }
 .nv-alert-btns.is-row .nv-alert-btn + .nv-alert-btn { border-left: .5px solid var(--separator); }
 
-.nv-as { position: absolute; left: 8px; right: 8px; bottom: calc(var(--sab) * .5 + 8px); display: flex; flex-direction: column; gap: 8px; transform: translate3d(0, calc(100% + 40px), 0); transition: transform .42s var(--ease-spring); }
+.nv-as { position: absolute; left: var(--sheet-m); right: var(--sheet-m); bottom: var(--sheet-m); display: flex; flex-direction: column; gap: 8px; transform: translate3d(0, calc(100% + 40px), 0); transition: transform .42s var(--ease-spring); }
 .nv-as-wrap.is-open .nv-as { transform: none; }
-.nv-as-group { border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--surface) 90%, transparent); }
-.nv-as-head { padding: 14px 16px 12px; text-align: center; border-bottom: .5px solid var(--separator); }
+.nv-as-group { border-radius: var(--r-sheet); overflow: hidden; background: color-mix(in srgb, var(--surface) 90%, transparent); }
+.nv-as-head { padding: 16px 24px 12px; text-align: center; border-bottom: .5px solid var(--separator); }
 .nv-as-title { color: var(--label-2); font-weight: 600; }
 .nv-as-msg { color: var(--label-2); }
 .nv-as-btn { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; min-height: 57px; color: var(--accent); font: 400 20px/25px var(--font); letter-spacing: -.45px; }
@@ -208,15 +211,18 @@ html.kb-open .nv-sheet-body { padding-bottom: 12px; }
 .nv-as-btn.is-destructive { color: var(--negative); }
 .nv-as-btn:active, .nv-as-cancel:active { background: var(--fill-3); }
 .nv-as-btn:disabled { opacity: .4; }
-.nv-as-cancel { width: 100%; min-height: 57px; border-radius: 14px; color: var(--accent); font: 600 20px/25px var(--font); background: color-mix(in srgb, var(--surface) 94%, transparent); }
+.nv-as-cancel { width: 100%; min-height: 57px; border-radius: var(--r-pill); color: var(--accent); font: 600 20px/25px var(--font); background: color-mix(in srgb, var(--surface) 94%, transparent); }
 
 .nv-menu-preview { position: absolute; overflow: hidden; border-radius: var(--r-md); transform: scale(1); transition: transform .35s var(--ease-spring); background: var(--surface); box-shadow: 0 12px 40px rgba(0,0,0,.35); pointer-events: none; }
 .nv-menu-wrap.is-open .nv-menu-preview { transform: scale(1.03); }
-.nv-menu { position: absolute; border-radius: 14px; overflow: hidden; transform: scale(.6); opacity: 0; transition: transform .35s var(--ease-spring), opacity .2s; box-shadow: var(--glass-highlight), 0 12px 40px rgba(0,0,0,.35); background: color-mix(in srgb, var(--surface-2) 93%, transparent); }
+.nv-menu { position: absolute; padding: 6px; border-radius: 24px; overflow: hidden; transform: scale(.6); opacity: 0; transition: transform .35s var(--ease-spring), opacity .2s; box-shadow: var(--glass-highlight), 0 12px 40px rgba(0,0,0,.35); background: color-mix(in srgb, var(--surface-2) 93%, transparent); }
 .nv-menu-wrap.is-open .nv-menu { transform: none; opacity: 1; }
 .nv-menu-wrap.is-closing .nv-menu { opacity: 0; transform: scale(.9); }
-.nv-menu-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 16px; font: 400 17px/22px var(--font); letter-spacing: -.41px; color: var(--label); text-align: left; }
-.nv-menu-item + .nv-menu-item { border-top: .5px solid var(--separator); }
+/* item = 44px row, 22px line box centered; label flexes, icon sits in a fixed 24x24 box (vertically centered with the text) */
+.nv-menu-item { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-radius: 18px; font: 400 17px/22px var(--font); letter-spacing: -.41px; color: var(--label); text-align: left; }
+.nv-menu-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-menu-ico { flex: none; width: 24px; height: 24px; display: grid; place-items: center; color: inherit; }
+.nv-menu-ico > svg { width: 20px; height: 20px; }
 .nv-menu-item.is-destructive { color: var(--negative); }
 .nv-menu-item:active { background: var(--fill-3); }
 .nv-menu-item:disabled { opacity: .4; }

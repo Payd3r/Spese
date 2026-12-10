@@ -76,8 +76,8 @@ export default function Review() {
       <NavBar title="Da rivedere" subtitle={items.length ? `${items.length} da confermare` : undefined} back={{ label: 'Movimenti', onClick: () => nav.pop() }}
         trailing={items.length > 1 ? <Button variant="plain" size="medium" loading={busy} onClick={confirmAll}>Conferma tutti</Button> : undefined} />
       {q.isLoading ? <div className="mv-section"><SkeletonRows count={6} /></div>
-        : q.isError ? <EmptyState icon="WifiOff" title="Serve la connessione" message="L’Inbox AI si carica dal server." action={<Button variant="tinted" size="medium" onClick={() => q.refetch()}>Riprova</Button>} />
-        : items.length === 0 ? <EmptyState icon="CheckCircle2" title="Tutto in ordine" message="Nessun movimento da rivedere." />
+        : q.isError ? <EmptyState icon="WifiOff" title="Serve la connessione" action={<Button variant="tinted" size="medium" onClick={() => q.refetch()}>Riprova</Button>} />
+        : items.length === 0 ? <EmptyState icon="CheckCircle2" title="Tutto in ordine" />
         : (
           <div className="mv-review-list" role="list">
             {items.map((i) => (

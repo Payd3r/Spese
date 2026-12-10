@@ -10,16 +10,19 @@ export interface MoneyProps {
   currency?: string;
   /** 'auto' minus only, 'always' +/−, 'never' absolute */
   sign?: 'auto' | 'always' | 'never';
-  /** color positive green / negative red */
+  /** color positive green / negative red (whole amount: sign, integer, separator, cents and currency symbol) */
   colored?: boolean;
+  /** force the tone regardless of the sign (e.g. an expense stored as a positive number shown in red) */
+  tone?: 'positive' | 'negative' | 'neutral';
   /** big number with smaller cents (t-amount-hero) */
   hero?: boolean;
   trim?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }
-export function Money({ value, currency = 'EUR', sign = 'auto', colored, hero, trim, className, style }: MoneyProps) {
-  const tone = colored ? (value > 0 ? 't-positive' : value < 0 ? 't-negative' : '') : '';
+export function Money({ value, currency = 'EUR', sign = 'auto', colored, tone: forced, hero, trim, className, style }: MoneyProps) {
+  // The tone class sits on the OUTER span: every part (sign, integer, decimal separator, cents, symbol) inherits it. Never color a sub-span only.
+  const tone = forced ? (forced === 'neutral' ? '' : `t-${forced}`) : colored ? (value > 0 ? 't-positive' : value < 0 ? 't-negative' : '') : '';
   if (hero) {
     const p = moneyParts(value, currency);
     const sg = p.negative ? '−' : sign === 'always' && value > 0 ? '+' : '';

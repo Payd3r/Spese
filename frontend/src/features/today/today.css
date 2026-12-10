@@ -1,6 +1,6 @@
 .td-root { padding-top: var(--s-2); }
 .td-banner { margin: 0 var(--page-x) var(--s-4); }
-.td-hero { margin: 0 var(--page-x) var(--s-6); width: calc(100% - 2 * var(--page-x)); }
+.td-hero { margin: 0 var(--page-x) var(--s-3); width: calc(100% - 2 * var(--page-x)); }
 .td-hero-top { display: flex; flex-direction: column; gap: var(--s-1); }
 .td-hero-delta { display: flex; align-items: center; gap: var(--s-2); }
 .td-hero-spark { margin-top: var(--s-3); }
@@ -28,3 +28,17 @@
 .td-error { margin: var(--s-8) var(--page-x); }
 .td-dot { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--accent); display: inline-block; margin-right: var(--s-2); }
 .td-num { font-weight: 600; white-space: nowrap; }
+.td-hero-label { display: flex; align-items: center; justify-content: space-between; }
+.td-chart { margin-top: var(--s-3); }
+.td-chart-read { min-height: 18px; display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-1); }
+.td-chart-val { font-weight: 600; color: var(--label); }
+.td-legend { display: inline-flex; align-items: center; gap: 6px; }
+.td-key { width: 12px; height: 2px; border-radius: 1px; background: var(--accent); display: inline-block; }
+.td-key.is-prev { background: none; border-top: 2px dashed var(--label-3); height: 0; }
+.td-hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); margin-top: var(--s-4); padding-top: var(--s-3); border-top: .5px solid var(--separator); }
+.td-compact { margin: 0 var(--page-x) var(--s-3); width: calc(100% - 2 * var(--page-x)); display: flex; flex-direction: column; gap: var(--s-2); }
+.td-compact-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-width: 0; }
+.td-compact-title { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.td-compact-val { font-weight: 600; white-space: nowrap; }
+.td-compact-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.td-gap { height: var(--s-3); }

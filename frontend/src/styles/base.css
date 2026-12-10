@@ -61,6 +61,6 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
   .pressable:active { transform: none; }
-  .ui-skeleton { animation: none !important; }
+  .ui-skeleton::after { animation: none !important; display: none; }
   .ui-spinner { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
 }

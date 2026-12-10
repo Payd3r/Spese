@@ -36,9 +36,9 @@ export default function Transfers() {
       <div className="mg-pad">
         {items === null && <SkeletonRows count={5} />}
         {err && <Banner tone="negative" title="Errore" message={err} action={<Button size="small" variant="tinted" onClick={() => load(true)}>Riprova</Button>} />}
-        {items && items.length === 0 && !err && <EmptyState icon="ArrowLeftRight" title="Nessun giroconto" message="I trasferimenti tra i tuoi conti compariranno qui." action={<Button onClick={() => openNewTransaction('transfer')}>Nuovo giroconto</Button>} />}
+        {items && items.length === 0 && !err && <EmptyState icon="ArrowLeftRight" title="Nessun giroconto" action={<Button onClick={() => openNewTransaction('transfer')}>Nuovo giroconto</Button>} />}
         {items && items.length > 0 && (
-          <Section footer="Sono coppie di movimenti collegati; per modificarli o eliminarli apri il movimento in Movimenti.">
+          <Section>
             {items.map((t) => (
               <Row key={t.key} leading={<IconTile icon="ArrowLeftRight" color="gray" />}
                 title={`${t.fromName ?? '—'} → ${t.toName ?? '—'}`}

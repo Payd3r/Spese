@@ -2,7 +2,7 @@
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching";
 import { clientsClaim } from "workbox-core";
 import { NavigationRoute, registerRoute } from "workbox-routing";
-import { NetworkFirst, CacheFirst } from "workbox-strategies";
+import { StaleWhileRevalidate, CacheFirst } from "workbox-strategies";
 import { ExpirationPlugin } from "workbox-expiration";
 import { CacheableResponsePlugin } from "workbox-cacheable-response";
 
@@ -36,16 +36,37 @@ registerRoute(
   })
 );
 
+// Authenticated /api responses are NOT cached by the SW (privacy: Cache Storage outlives logout).
+// Offline/instant-open data comes from the persisted react-query cache + Dexie instead.
+
+// Fonts (same-origin ones are precached; this covers any external font host).
 registerRoute(
-  ({ url }) => url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/auth/"),
-  new NetworkFirst({
-    cacheName: "api-cache",
-    networkTimeoutSeconds: 10,
+  ({ request, url }) => request.destination === "font" || url.hostname === "fonts.gstatic.com" || url.hostname === "fonts.googleapis.com",
+  new CacheFirst({
+    cacheName: "font-cache",
     plugins: [
-      new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 5 }),
+      new ExpirationPlugin({ maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 }),
+      new CacheableResponsePlugin({ statuses: [0, 200] }),
     ],
   })
 );
+
+// Images not in the precache manifest (splash screens, avatars...), stale-while-revalidate.
+registerRoute(
+  ({ request, url }) => request.destination === "image" && url.origin === self.location.origin && !url.pathname.startsWith("/api/"),
+  new StaleWhileRevalidate({
+    cacheName: "image-cache",
+    plugins: [
+      new ExpirationPlugin({ maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 }),
+      new CacheableResponsePlugin({ statuses: [0, 200] }),
+    ],
+  })
+);
+
+// Drop the old shared API cache left by previous versions.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.delete("api-cache"));
+});
 
 self.addEventListener("push", (event) => {
   let data: { title?: string; body?: string; url?: string; transactionId?: number } = {};
@@ -82,7 +103,7 @@ self.addEventListener("notificationclick", (event) => {
           if ("navigate" in client) {
             await (client as WindowClient).navigate(targetUrl);
           } else {
-            client.postMessage({ type: "OPEN_TRANSACTION", url: targetUrl });
+            (client as WindowClient).postMessage({ type: "OPEN_TRANSACTION", url: targetUrl });
           }
           return;
         }

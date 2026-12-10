@@ -42,14 +42,13 @@ export default function Accounts() {
       <div className="mg-pad">
         {isLoading && <SkeletonRows count={4} />}
         {error && !data && <Banner tone="negative" title="Impossibile caricare i conti" message={errMsg(error)} action={<Button size="small" variant="tinted" onClick={() => refetch()}>Riprova</Button>} />}
-        {data && data.length === 0 && <EmptyState icon="Wallet" title="Nessun conto" message="Aggiungi il tuo primo conto per iniziare a registrare i movimenti." action={<Button onClick={add}>Nuovo conto</Button>} />}
+        {data && data.length === 0 && <EmptyState icon="Wallet" title="Nessun conto" action={<Button onClick={add}>Nuovo conto</Button>} />}
         {groups.liq.length > 0 && (
-          <Section title="Liquidità" footer={`Totale in EUR: ${formatMoney(total)}`}>
+          <Section title="Liquidità">
             {groups.liq.map((a) => <AccountRow key={a.id} a={a} />)}
           </Section>
         )}
         {groups.inv.length > 0 && <Section title="Investimenti">{groups.inv.map((a) => <AccountRow key={a.id} a={a} />)}</Section>}
-        {data && data.length > 0 && <p className="t-footnote t-label-2" style={{ textAlign: 'center' }}>Tieni premuto un conto per modificarlo, riconciliarlo o eliminarlo.</p>}
       </div>
     </Page>
   );

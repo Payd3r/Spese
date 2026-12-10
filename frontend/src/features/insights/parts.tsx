@@ -21,13 +21,13 @@ export function SectionError({ onRetry, offline }: { onRetry: () => void; offlin
   return (
     <Card>
       <EmptyState icon={offline ? 'WifiOff' : 'AlertCircle'} title={offline ? 'Sei offline' : 'Impossibile caricare'}
-        message={offline ? 'Collegati per vedere le analisi aggiornate.' : 'Riprova tra poco.'}
+        message={offline ? 'Collegati per aggiornare.' : undefined}
         action={<Button variant="tinted" size="medium" onClick={onRetry}>Riprova</Button>} />
     </Card>
   );
 }
 
-export const OfflineNote = () => <Banner tone="warning" title="Offline" message="Dati dell'ultimo aggiornamento." icon="WifiOff" />;
+export const OfflineNote = () => <Banner tone="warning" title="Offline" icon="WifiOff" />;
 
 export function openMoves(f: { categoryId?: number; startDate?: string; endDate?: string; type?: 'income' | 'expense' }) {
   nav.push(`/moves?${movesQuery(f)}`, { filters: f });

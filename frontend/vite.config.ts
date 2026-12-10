@@ -73,6 +73,25 @@ export default defineConfig(({ mode }) => ({
       }
     })
   ].filter(Boolean),
+  build: {
+    target: 'es2020',
+    chunkSizeWarningLimit: 400,
+    rollupOptions: {
+      output: {
+        // stable vendor chunks: cached across deploys while app code changes
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor-react';
+          if (id.includes('@tanstack') || id.includes('idb-keyval')) return 'vendor-query';
+          if (id.includes('dexie')) return 'vendor-db';
+          if (id.includes('axios')) return 'vendor-http';
+          if (id.includes('lucide-react')) return 'vendor-icons';
+          if (id.includes('@simplewebauthn')) return 'vendor-webauthn';
+          if (id.includes('date-fns')) return 'vendor-date';
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

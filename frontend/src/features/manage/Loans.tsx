@@ -38,7 +38,6 @@ export default function Loans() {
         {error && !data && <Banner tone="negative" title="Impossibile caricare i prestiti" message={errMsg(error)} action={<Button size="small" variant="tinted" onClick={() => refetch()}>Riprova</Button>} />}
         {data && rows.length === 0 && (
           <EmptyState icon="HandCoins" title={status === 'active' ? 'Nessun prestito attivo' : 'Nessun prestito chiuso'}
-            message={status === 'active' ? 'Registra i soldi che presti per tenere traccia di cosa devi riavere.' : undefined}
             action={status === 'active' ? <Button onClick={add}>Nuovo prestito</Button> : undefined} />
         )}
         {rows.length > 0 && (
@@ -57,7 +56,7 @@ export default function Loans() {
             })}
           </Section>
         )}
-        <Section footer="Trasforma una spesa già registrata in un prestito, senza duplicare il movimento.">
+        <Section>
           <Row title="Converti da movimento" leading={<IconTile icon="Repeat" color="orange" />} accessory="chevron" onClick={() => presentSheet(<ConvertLoanSheet />)} />
         </Section>
       </div>

@@ -10,6 +10,7 @@ import {
   setCachedUser,
 } from '../lib/authStorage';
 import { toast } from '@/native/toast';
+import { clearQueryCache } from '@/lib/queryClient';
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -34,7 +35,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<AuthUser | null>(getCachedUser());
   const [token, setTokenState] = useState<string | null>(getAuthToken());
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!!getAuthToken());
-  const [isLoaded, setIsLoaded] = useState<boolean>(false);
+  const [isLoaded, setIsLoaded] = useState<boolean>(!!(getAuthToken() && getCachedUser())); // optimistic: show cached shell, validate in background
   const [hasPasskey, setHasPasskey] = useState<boolean>(false);
   const authedRef = useRef(false);
   const [hasPassword, setHasPassword] = useState<boolean>(true);
@@ -58,8 +59,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const initAuth = async () => {
-      await checkStatus();
       const existingToken = getAuthToken();
+      const statusP = checkStatus(); // runs in parallel with /auth/me (no waterfall)
 
       if (existingToken) {
         try {
@@ -88,6 +89,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsAuthenticated(false);
       }
 
+      await statusP;
       setIsLoaded(true);
     };
 
@@ -98,6 +100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const onUnauthorized = () => {
       if (authedRef.current) setSessionExpired(true);
       removeAuthToken();
+      void clearQueryCache();
       setTokenState(null);
       setUser(null);
       setIsAuthenticated(false);
@@ -191,6 +194,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('Logout API warning:', err);
     } finally {
       removeAuthToken();
+      void clearQueryCache();
       setTokenState(null);
       setUser(null);
       setIsAuthenticated(false);

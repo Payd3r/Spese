@@ -112,7 +112,7 @@ export default function Banks() {
           {data.sessions.length === 0 ? (
             <EmptyState icon="Landmark" title="Nessuna banca collegata" message="Collega un conto con Enable Banking (sola lettura) per importare i movimenti." />
           ) : (
-            <Section title="Collegamenti" footer="Tocca un collegamento per rinnovare il consenso o eliminarlo.">
+            <Section title="Collegamenti">
               {data.sessions.map((s) => {
                 const c = consent(s);
                 return (
@@ -130,7 +130,7 @@ export default function Banks() {
           <Section>
             <Row leading={<Tile icon="Plus" color="blue" />} title="Collega nuova banca" accessory="chevron" disabled={!online} onClick={() => openBankConnect(data.suggestedBanks)} />
           </Section>
-          <Section title="Sincronizzazione manuale" footer="La sincronizzazione automatica gira in background. Usa questo pulsante solo se serve davvero.">
+          <Section title="Sincronizzazione manuale">
             <div className="st-field-row">
               <Button variant="tinted" size="medium" loading={syncing} disabled={!online || data.sessions.length === 0}
                 leading={<Icon name="RefreshCw" size={18} />} onClick={manualSync}>Sincronizza ora</Button>

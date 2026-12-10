@@ -161,13 +161,31 @@ export function Avatar({ name, size = 40, color }: { name: string; size?: number
 }
 
 /* ---------- ProgressBar / Ring ---------- */
-export interface ProgressBarProps { value: number; tone?: 'accent' | 'positive' | 'negative' | 'warning' | string; height?: number; 'aria-label'?: string; className?: string }
+export interface ProgressBarProps {
+  value: number;
+  tone?: 'accent' | 'positive' | 'negative' | 'warning' | string;
+  /** track height in px (default 6); radius is always full */
+  height?: number;
+  /** optional caption row ABOVE the track: label left, valueLabel right (baseline aligned, 6px gap to the track) */
+  label?: React.ReactNode;
+  valueLabel?: React.ReactNode;
+  'aria-label'?: string;
+  className?: string;
+}
 const toneVar = (t: string) => (['accent', 'positive', 'negative', 'warning'].includes(t) ? `var(--${t})` : t);
-export function ProgressBar({ value, tone = 'accent', height = 6, className, ...a }: ProgressBarProps) {
-  const v = Math.max(0, Math.min(1, value || 0));
+export function ProgressBar({ value, tone = 'accent', height = 6, label, valueLabel, className, ...a }: ProgressBarProps) {
+  const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  const bar = (
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)} aria-label={a['aria-label'] ?? (typeof label === 'string' ? label : undefined)}
+      className={cx('ui-progress', !label && !valueLabel && className)} style={{ height, borderRadius: height }}>
+      <span style={{ width: `${v * 100}%`, minWidth: v > 0 ? height : 0, background: toneVar(tone) }} />
+    </div>
+  );
+  if (!label && !valueLabel) return bar;
   return (
-    <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)} aria-label={a['aria-label']} className={cx('ui-progress', className)} style={{ height }}>
-      <span style={{ width: `${v * 100}%`, background: toneVar(tone) }} />
+    <div className={cx('ui-progress-field', className)}>
+      <div className="ui-progress-head t-footnote"><span className="t-label-2 t-truncate">{label}</span>{valueLabel != null && <span className="tabular ui-progress-val">{valueLabel}</span>}</div>
+      {bar}
     </div>
   );
 }

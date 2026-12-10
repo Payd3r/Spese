@@ -42,7 +42,7 @@ export default function Categories() {
         {isLoading && <SkeletonRows count={6} />}
         {error && !data && <Banner tone="negative" title="Impossibile caricare le categorie" message={errMsg(error)} action={<Button size="small" variant="tinted" onClick={() => refetch()}>Riprova</Button>} />}
         {data && mine.length === 0 && <EmptyState icon="Tag" title={type === 'expense' ? 'Nessuna categoria di spesa' : 'Nessuna categoria di entrata'} action={<Button onClick={add}>Nuova categoria</Button>} />}
-        {mine.length > 0 && <Section title="Le tue categorie" footer="Le categorie escluse non contano nei totali di spese ed entrate.">{mine.map((c) => <CatRow key={c.id} c={c} all={data!} />)}</Section>}
+        {mine.length > 0 && <Section title="Le tue categorie">{mine.map((c) => <CatRow key={c.id} c={c} all={data!} />)}</Section>}
         {sys.length > 0 && <Section title="Di sistema">{sys.map((c) => <CatRow key={c.id} c={c} all={data!} />)}</Section>}
       </div>
     </Page>

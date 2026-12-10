@@ -20,7 +20,7 @@ export default function Appearance() {
 
   return (
     <SubPage title="Aspetto">
-      <Section title="Tema" footer="Auto segue l'impostazione di iOS.">
+      <Section title="Tema">
         <div className="st-field-row">
           <Segmented<ThemeMode> aria-label="Tema" value={theme} onChange={pickTheme}
             options={[{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Chiaro' }, { value: 'dark', label: 'Scuro' }]} />
@@ -38,7 +38,7 @@ export default function Appearance() {
         </div>
       </Section>
 
-      <Section title="Dimensione testo" footer={`${TEXT_SIZES[idx].label}. Si applica a tutta l'app.`}>
+      <Section title="Dimensione testo" footer={TEXT_SIZES[idx].label}>
         <div className="st-field-row">
           <Slider label="Dimensione testo" min={0} max={TEXT_SIZES.length - 1} step={1} value={idx} valueText={TEXT_SIZES[idx].label}
             onChange={(i) => { const v = TEXT_SIZES[i].value; setTs(v); setTextSize(v); }} />
@@ -46,7 +46,7 @@ export default function Appearance() {
         <div className="st-textsize-preview"><span className="t-body">Anteprima: Spesa supermercato</span><br /><span className="t-footnote t-label-2">Oggi · Conto principale</span></div>
       </Section>
 
-      <Section title="Interazione" footer="Il feedback aptico richiede iOS 18 o successivo.">
+      <Section title="Interazione" footer="Richiede iOS 18.">
         <Row leading={<Tile icon="Smartphone" color="green" />} title="Feedback aptico" accessory={<Switch aria-label="Feedback aptico" checked={hap} onChange={(v) => { setHap(v); setHapticsEnabled(v); if (v) haptic('medium'); }} />} />
         <Row leading={<Tile icon="Wind" color="cyan" />} title="Riduci movimento" subtitle="Meno animazioni di transizione" accessory={<Switch aria-label="Riduci movimento" checked={rm} onChange={(v) => { setRm(v); setReduceMotion(v); }} />} />
       </Section>

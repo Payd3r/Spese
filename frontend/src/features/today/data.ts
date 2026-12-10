@@ -23,12 +23,18 @@ export interface Summary {
   currency: string; start: string; end: string;
   totals: { income: number; expense: number; net: number; savingsRate: number | null };
   categories: SummaryCategory[];
+  daily?: Array<{ date: string; amount: number }>;
 }
 /** Fonte unica per spese/entrate/netto/categorie: /analytics/summary (valuta base, esclusioni standard, intervallo di calendario). */
 export function useSummary(period: Period) {
   const b = periodBounds(period);
   return useQuery({ queryKey: ['analytics', 'summary', b.start, b.end], staleTime: STALE, placeholderData: keepPreviousData,
     queryFn: async () => (await api.analytics.summary(b.start, b.end)).data as Summary });
+}
+/** Same cache entry as useSummary for identical bounds; used for the previous-month comparison line. */
+export function useSummaryRange(start: string, end: string, enabled = true) {
+  return useQuery({ queryKey: ['analytics', 'summary', start, end], staleTime: 5 * 60_000, enabled,
+    queryFn: async () => (await api.analytics.summary(start, end)).data as Summary });
 }
 export function useRecent() {
   return useQuery({ queryKey: ['transactions', 'recent', 5], staleTime: STALE,

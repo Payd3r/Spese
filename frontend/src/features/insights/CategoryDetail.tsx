@@ -53,7 +53,7 @@ export default function CategoryDetail({ params, query }: { params: Record<strin
         ) : txq.isError && !txq.data ? (
           <div className="ins-pad" style={{ paddingTop: 12 }}><SectionError offline={!online} onRetry={() => txq.refetch()} /></div>
         ) : list.length === 0 ? (
-          <div className="ins-pad" style={{ paddingTop: 12 }}><Card><EmptyState icon="BarChart3" title="Nessun movimento" message="Questa categoria non ha movimenti negli ultimi 12 mesi." /></Card></div>
+          <div className="ins-pad" style={{ paddingTop: 12 }}><Card><EmptyState icon="BarChart3" title="Nessun movimento" /></Card></div>
         ) : (
           <>
             <div style={{ paddingTop: 12 }}>

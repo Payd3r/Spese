@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Sheet, presentSheet, useSheetControls, toast, haptic } from '@/native';
-import { Button, EmptyState, Icon, IconTile, Row, SearchField, Section, Skeleton, cx, formatMoney } from '@/ui';
+import { Button, EmptyState, Icon, IconTile, Row, SearchField, Section, Skeleton, SkeletonRows, cx, formatMoney } from '@/ui';
 import { api } from '@/lib/api';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Account, Category } from '@/types/api';
@@ -45,7 +45,7 @@ export function CategoryPickerSheet({ type, selectedId, onPick, title = 'Categor
       <div className="mv-pick-head"><SearchField value={q} onChange={setQ} placeholder="Cerca categoria" /></div>
       <div className="mv-pick-scroll">
         {isLoading ? <div className="mv-cat-grid">{Array.from({ length: 12 }, (_, i) => <Skeleton key={i} height={74} radius={14} />)}</div>
-          : shown.length === 0 ? <EmptyState icon="Search" title="Nessuna categoria" message={q ? `Nessun risultato per “${q}”.` : 'Crea una categoria da Altro.'} />
+          : shown.length === 0 ? <EmptyState icon="Search" title="Nessuna categoria" message={q ? `Nessun risultato per “${q}”.` : undefined} />
           : <>
             {!q && recents.length > 0 && <><h3 className="t-footnote t-label-2 mv-pick-h">Recenti</h3><div className="mv-cat-grid">{recents.map(tile)}</div></>}
             <h3 className="t-footnote t-label-2 mv-pick-h">{q ? 'Risultati' : 'Tutte'}</h3>
@@ -78,7 +78,7 @@ export function AccountPickerSheet({ selectedId, excludeId, title = 'Conto', onP
   return (
     <Sheet detent="auto" title={title} leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}>
       <div className="mv-pad">
-        {isLoading ? <Skeleton height={120} radius={14} /> : list.length === 0 ? <EmptyState icon="Wallet" title="Nessun conto" message="Crea un conto da Altro → Conti." />
+        {isLoading ? <SkeletonRows count={3} /> : list.length === 0 ? <EmptyState icon="Wallet" title="Nessun conto" />
           : <>
             <Section>{liq.map(row)}</Section>
             {inv.length > 0 && <Section title="Investimenti">{inv.map(row)}</Section>}
@@ -114,7 +114,7 @@ export function MultiPickSheet({ title, items, selected, onDone, search = true, 
       trailing={<Button variant="plain" size="medium" onClick={() => { onDone(sel); dismiss(); }}>Fine{sel.length ? ` (${sel.length})` : ''}</Button>}>
       {search && <div className="mv-pick-head"><SearchField value={q} onChange={setQ} placeholder={onCreate ? 'Cerca o crea' : 'Cerca'} onSubmit={() => canCreate && create()} /></div>}
       <div className="mv-pick-scroll">
-        {loading ? <div className="mv-pad"><Skeleton height={140} radius={14} /></div> : (
+        {loading ? <div className="mv-pad"><SkeletonRows count={4} leading={false} /></div> : (
           <div className="mv-pad">
             {canCreate && <Section><Row leading={<IconTile icon={<Icon name="Plus" size={16} strokeWidth={2.5} />} color="green" />} title={`Crea “${q.trim()}”`} onClick={create} disabled={busy} /></Section>}
             {shown.length === 0 && !canCreate ? <EmptyState icon="Tag" title={emptyText ?? 'Nessun elemento'} /> : shown.length > 0 && (
@@ -177,8 +177,8 @@ export function BulkTagSheet({ moves, onApplied }: { moves: Move[]; onApplied?: 
     <Sheet detent="medium" title={`Tag · ${moves.length} movimenti`} leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}
       footer={<Button fullWidth loading={busy} disabled={!add.length && !remove.length} onClick={apply}>Applica</Button>}>
       <div className="mv-pad">
-        {isLoading ? <Skeleton height={140} radius={14} /> : tags.length === 0 ? <EmptyState icon="Tag" title="Nessun tag" message="Crea tag da Altro → Tag." /> : (
-          <Section footer="Tocca per aggiungere o togliere un tag a tutti i movimenti selezionati.">{tags.map((t) => {
+        {isLoading ? <SkeletonRows count={4} leading={false} /> : tags.length === 0 ? <EmptyState icon="Tag" title="Nessun tag" /> : (
+          <Section>{tags.map((t) => {
             const s = get(t.id);
             return <Row key={t.id} title={t.name} onClick={() => cycle(t.id)}
               accessory={s === 'on' ? 'check' : s === 'mixed' ? <Icon name="Minus" size={20} strokeWidth={2.5} className="ui-row-check" /> : undefined} />;

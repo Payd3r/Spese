@@ -28,7 +28,7 @@ export function friendlyError(raw?: string | null): string {
   for (const [re, msg] of map) if (re.test(r)) return msg;
   return /^[A-Z0-9_]{4,}$/.test(r) ? 'Sincronizzazione non riuscita' : r;
 }
-const eur = (n: number, c = 'EUR') => { try { return new Intl.NumberFormat('it-IT', { style: 'currency', currency: c, useGrouping: 'always' }).format(n); } catch { return String(n); } };
+const eur = (n: number, c = 'EUR') => { try { return new Intl.NumberFormat('it-IT', { style: 'currency', currency: c, useGrouping: 'always' as unknown as boolean }).format(n); } catch { return String(n); } };
 const ENT: Record<string, string> = { transaction: 'movimento', account: 'conto', category: 'categoria', transfer: 'giroconto' };
 const LOAN: Record<string, string> = { create: 'Nuovo prestito', repayment: 'Rimborso', close: 'Chiusura prestito', delete: 'Eliminazione prestito' };
 

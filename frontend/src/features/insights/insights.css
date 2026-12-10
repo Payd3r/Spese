@@ -13,3 +13,4 @@
 .ins-hm[data-kind='quarter'] .ui-heatmap { grid-auto-columns: 20px; gap: 3px; }
 .ins-hm[data-kind='year'] .ui-heatmap { grid-auto-columns: 1fr; gap: 2px; }
 .ins-row-gap > * + * { margin-top: 12px; }
+.ins-pace-bar { margin-top: var(--s-3, 12px); }
