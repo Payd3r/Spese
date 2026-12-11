@@ -30,7 +30,7 @@ export function friendlyError(raw?: string | null): string {
 }
 const eur = (n: number, c = 'EUR') => { try { return new Intl.NumberFormat('it-IT', { style: 'currency', currency: c, useGrouping: 'always' as unknown as boolean }).format(n); } catch { return String(n); } };
 const ENT: Record<string, string> = { transaction: 'movimento', account: 'conto', category: 'categoria', transfer: 'giroconto' };
-const LOAN: Record<string, string> = { create: 'Nuovo prestito', repayment: 'Rimborso', close: 'Chiusura prestito', delete: 'Eliminazione prestito' };
+const LOAN: Record<string, string> = { create: 'Nuovo prestito', repayment: 'Rientro prestito', close: 'Chiusura prestito', delete: 'Eliminazione prestito' };
 
 function useQueue(): QItem[] | undefined {
   return useLiveQuery(async () => {

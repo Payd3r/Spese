@@ -32,18 +32,18 @@ export function RepaymentSheet({ loan }: { loan: Loan }) {
     try {
       const r = await addRepayment(loan, { amount: num, currency: loan.currency, toAccountId: account!.id, repaymentDate: new Date(date).toISOString(), description: desc.trim() || undefined });
       haptic('success');
-      if (r.queued) toast('Rimborso salvato offline', { kind: 'offline' }); else toast.success('Rimborso registrato');
+      if (r.queued) toast('Rientro salvato offline', { kind: 'offline' }); else toast.success('Rientro registrato');
       await refreshAll(qc); dismiss();
     } catch (e) { haptic('error'); toast.error(errMsg(e)); setSaving(false); }
   };
 
   return (
-    <FormSheet title="Nuovo rimborso" dirty={!!(amount || desc)} saving={saving} canSave={!tried || valid} saveLabel="Registra rimborso" onSave={save}>
-      <AmountField label="Importo restituito" value={amount} onChange={setAmount} currency={loan.currency} autoFocus sign="income" error={tried ? amountErr : undefined}
-        hint={remaining > 0 ? undefined : 'Il prestito è già stato interamente restituito.'} />
+    <FormSheet title="Nuovo rientro" dirty={!!(amount || desc)} saving={saving} canSave={!tried || valid} saveLabel="Registra rientro" onSave={save}>
+      <AmountField label="Importo rientrato" value={amount} onChange={setAmount} currency={loan.currency} autoFocus sign="income" error={tried ? amountErr : undefined}
+        hint={remaining > 0 ? undefined : 'Il prestito è già rientrato per intero.'} />
       {remaining > 0 && (
         <Section>
-          <Row title="Ancora da restituire" value={<Money value={remaining} currency={loan.currency} />}
+          <Row title="Ancora da rientrare" value={<Money value={remaining} currency={loan.currency} />}
             accessory={<button type="button" className="t-subhead" style={{ color: 'var(--accent)' }} onClick={() => { haptic('selection'); setAmount(String(remaining)); }}>Tutto</button>} />
         </Section>
       )}

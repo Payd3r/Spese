@@ -67,7 +67,7 @@
   --vv-h: 100dvh;
   --kb-h: 0px;
   --tabbar-h: calc(49px + var(--sab));
-  --navbar-h: calc(44px + var(--sat));
+  --navbar-h: calc(40px + var(--sat));
   --page-x: 16px;
 
   /* radii */

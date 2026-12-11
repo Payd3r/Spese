@@ -3,6 +3,7 @@ import { SyncIndicator, useNav, actionSheet, usePwaUpdate } from '@/app';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSync } from '@/contexts/SyncContext';
 import { Tile } from './shared';
+import { useProfilePhoto } from '@/lib/profilePhoto';
 import { manageRows } from '@/features/manage';
 
 export default function More() {
@@ -11,6 +12,7 @@ export default function More() {
   const sync = useSync();
   const upd = usePwaUpdate();
   const name = user?.name || user?.email || email || 'Utente';
+  const photo = useProfilePhoto();
 
   const onLogout = async () => {
     const id = await actionSheet({
@@ -27,7 +29,7 @@ export default function More() {
 
       <Section>
         <button type="button" role="listitem" className="ui-row is-action st-profile pressable" onClick={() => nav.push('/more/profile')}>
-          <Avatar name={name} size={56} />
+          <Avatar name={name} size={56} src={photo} />
           <span className="st-profile-main">
             <span className="t-title3 t-truncate" style={{ display: 'block' }}>{name}</span>
             <span className="t-footnote t-label-2 t-truncate" style={{ display: 'block' }}>{user?.email || email}</span>

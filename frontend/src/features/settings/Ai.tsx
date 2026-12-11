@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Section, Row, Button, DateField, TextField, Badge, Icon, InlineError } from '@/ui';
+import { Section, Row, Button, DateField, TextField, Spinner } from '@/ui';
 import { toast, haptic, confirm, useOnline } from '@/app';
 import { api } from '@/lib/api';
 import { SubPage, Tile, useLoad, LoadState } from './shared';
@@ -44,11 +44,13 @@ export default function Ai() {
             <Row title="Elaborazione" value={running ? `${s.run.done + s.run.failed}/${s.run.total}` : `Ultima ${ago(s.run.finishedAt)}`} />
             {Object.keys(LABELS).map((k) => <Row key={k} title={LABELS[k]} value={s.counts[k] ?? 0} />)}
           </Section>
-          <div className="st-pad">
-            {formErr && <InlineError>{formErr}</InlineError>}
-            {running && <Badge tone="warning">Elaborazione in corso</Badge>}
-            <Button loading={busy === 'run'} disabled={!online || running} leading={<Icon name="Sparkles" size={18} />} onClick={() => act('run', () => api.ai.run(), 'Elaborazione avviata')}>Esegui AI ora</Button>
-          </div>
+          <Section title="Azioni" footer={formErr ?? undefined}>
+            <Row leading={<Tile icon="Sparkles" color="purple" />} title={<span style={{ color: 'var(--accent)', fontWeight: 600 }}>Esegui AI ora</span>}
+              subtitle={running ? 'Elaborazione in corso…' : !online ? 'Serve la connessione' : 'Elabora i movimenti in attesa'}
+              accessory={busy === 'run' || running ? <Spinner size={20} /> : undefined}
+              disabled={!online || running || busy === 'run'}
+              onClick={() => act('run', () => api.ai.run(), 'Elaborazione avviata')} />
+          </Section>
 
           <Section title="Riprocessa intervallo">
             <DateField label="Dal" value={from} max={to} onChange={setFrom} />

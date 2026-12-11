@@ -2,12 +2,16 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createStore } from './store';
 import { haptic } from './haptics';
 import { popLayer, pushLayer } from './history';
+import { Icon } from '@/ui/Icon';
+
+/** Action icons may be a lucide name (string) or a ready node. */
+const renderIcon = (i: ReactNode) => (typeof i === 'string' ? <Icon name={i} size={20} /> : i);
 
 /* ------------------------------------------------------------------ types */
 export interface ActionItem {
   id?: string;
   label: string;
-  icon?: ReactNode;
+  icon?: ReactNode | string;
   destructive?: boolean;
   disabled?: boolean;
   /** runs after the overlay closed */
@@ -195,7 +199,7 @@ function ActionView({ o }: { o: Extract<Overlay, { kind: 'action' }> }) {
               className={`nv-as-btn ${a.destructive ? 'is-destructive' : ''}`}
               onClick={() => { haptic('selection'); close(async () => { o.resolve(a.id ?? String(i)); await a.onSelect?.(); }); }}
             >
-              {a.icon}{a.label}
+              {renderIcon(a.icon)}{a.label}
             </button>
           ))}
         </div>
@@ -262,7 +266,7 @@ function MenuView({ o }: { o: Extract<Overlay, { kind: 'menu' }> }) {
             onClick={() => { haptic('selection'); close(async () => { o.resolve(a.id ?? String(i)); await a.onSelect?.(); }); }}
           >
             <span className="nv-menu-label">{a.label}</span>
-            {a.icon && <span className="nv-menu-ico" aria-hidden>{a.icon}</span>}
+            {a.icon && <span className="nv-menu-ico" aria-hidden>{renderIcon(a.icon)}</span>}
           </button>
         ))}
       </div>

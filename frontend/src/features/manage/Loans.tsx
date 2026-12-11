@@ -50,7 +50,7 @@ export default function Loans() {
                   subtitle={<>{l.fromAccountName ? `${l.fromAccountName} · ` : ''}{formatDate(l.loanDate)}{l.isPending && <> · <span className="mg-pill-pending">In coda</span></>}</>}
                   value={status === 'active' ? <Money value={rem} currency={l.currency} /> : <Money value={l.amount} currency={l.currency} />}
                   accessory="chevron" onClick={() => nav.push(`/more/loans/${l.id}`)}>
-                  {status === 'active' && l.amount > 0 && <ProgressBar className="mg-bar" value={(l.totalRepaid || 0) / l.amount} tone="positive" aria-label="Restituito" />}
+                  {status === 'active' && l.amount > 0 && <ProgressBar className="mg-bar" value={(l.totalRepaid || 0) / l.amount} tone="positive" aria-label="Rientrato" />}
                 </Row>
               );
             })}

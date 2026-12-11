@@ -14,12 +14,15 @@
 .td-review { margin: 0 var(--page-x) var(--s-6); width: calc(100% - 2 * var(--page-x)); display: flex; align-items: center; gap: var(--s-3); }
 .td-review-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .td-accounts { display: flex; gap: var(--s-3); overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 var(--page-x) var(--s-1);
-  scroll-padding: 0 var(--page-x); scrollbar-width: none; overscroll-behavior-x: contain; margin-bottom: var(--s-6); }
+  scroll-padding: 0 11px; scrollbar-width: none; overscroll-behavior-x: contain; margin-bottom: var(--s-6); }
+.td-acc:first-child { scroll-margin-left: 5px; } /* rest position keeps the 16px page margin; other cards snap at 11px so the previous one is fully out */
 .td-accounts::-webkit-scrollbar { display: none; }
 .td-acc { flex: 0 0 auto; width: 156px; min-height: 96px; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-3); }
 .td-acc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .td-section-link { color: var(--accent); min-height: 44px; display: inline-flex; align-items: center; margin: -10px 0; }
-.td-cat { display: flex; flex-direction: column; gap: 6px; padding: var(--s-3) var(--s-4); }
+.td-cat { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
+.td-cat > :first-child { flex: none; }
+.td-cat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .td-cat + .td-cat { border-top: .5px solid var(--separator); }
 .td-cat-head { display: flex; align-items: center; gap: var(--s-3); }
 .td-cat-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -42,3 +45,15 @@
 .td-compact-val { font-weight: 600; white-space: nowrap; }
 .td-compact-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .td-gap { height: var(--s-3); }
+
+/* pace card */
+.td-pace-card { margin: 0 var(--page-x) var(--s-3); width: calc(100% - 2 * var(--page-x)); display: flex; flex-direction: column; gap: var(--s-2); }
+.td-pace-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-width: 0; }
+.td-pace-chip { flex: none; padding: 3px 10px; border-radius: var(--r-pill); font: 600 12px/16px var(--font); background: var(--fill-3); color: var(--label-2); }
+.td-pace-chip.is-over { background: color-mix(in srgb, var(--negative) 16%, transparent); color: var(--negative); }
+.td-pace-amount { font-weight: 700; letter-spacing: -.4px; }
+.td-pace-track { position: relative; height: 8px; border-radius: 4px; background: var(--fill-3); margin-top: var(--s-1); }
+.td-pace-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); }
+.td-pace-fill.is-over { background: var(--negative); }
+.td-pace-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--label); opacity: .85; }
+.td-pace-foot { display: flex; justify-content: space-between; gap: var(--s-3); }

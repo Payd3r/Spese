@@ -109,18 +109,29 @@ function PaceCard() {
   if (pace.isError) return <Card className="td-compact"><InlineError>Ritmo non disponibile.</InlineError><Button variant="plain" size="small" onClick={() => pace.refetch()}>Riprova</Button></Card>;
   if (!pc) return null;
   const short = paceShort(pc);
+  const hasAvg = !!short && pc.average > 0;
+  const over = hasAvg && pc.ratio != null && pc.ratio >= 1.05;
+  const scale = Math.max(pc.current, pc.average, 1);
+  const pct = (v: number) => `${Math.min(100, Math.max(0, (v / scale) * 100))}%`;
   return (
-    <Card className="td-compact">
-      <div className="td-compact-head">
-        <span className="t-subhead td-compact-title">Ritmo <MetricInfo metric="paceRing" /></span>
-        <Money className="t-body td-compact-val" value={pc.current} currency={pc.currency} sign="never" trim />
+    <Card className="td-pace-card">
+      <div className="td-pace-head">
+        <span className="t-subhead t-label-2 td-compact-title">Ritmo di spesa <MetricInfo metric="paceRing" /></span>
+        {hasAvg && <span className={`td-pace-chip${over ? ' is-over' : ''}`}>{short}</span>}
       </div>
-      {short ? (
+      <Money className="t-title2 td-pace-amount" value={pc.current} currency={pc.currency} sign="never" trim />
+      {hasAvg ? (
         <>
-          <ProgressBar value={pc.current / Math.max(pc.current, pc.average)} tone="accent" height={6} aria-label={`Spesa rispetto alla media: ${formatPercent(pc.ratio)}`} />
-          <span className="t-footnote t-label-2">{short}</span>
+          <div className="td-pace-track" role="img" aria-label={`Speso ${formatMoney(pc.current, { currency: pc.currency, sign: 'never' })} contro una media di ${formatMoney(pc.average, { currency: pc.currency, sign: 'never' })}`}>
+            <span className={`td-pace-fill${over ? ' is-over' : ''}`} style={{ width: pct(pc.current) }} />
+            <span className="td-pace-tick" style={{ left: pct(pc.average) }} />
+          </div>
+          <div className="td-pace-foot t-footnote t-label-2">
+            <span>Speso finora</span>
+            <span>Media <Money className="td-num" value={pc.average} currency={pc.currency} sign="never" trim /></span>
+          </div>
         </>
-      ) : <span className="t-footnote t-label-2">Storico insufficiente</span>}
+      ) : <span className="t-footnote t-label-2">Storico insufficiente per il confronto</span>}
     </Card>
   );
 }
@@ -238,7 +249,7 @@ function Categories({ period }: { period: Period }) {
   const { data, isLoading } = useSummary(period);
   const title = `Categorie · ${periodBounds(period).label}`;
   if (isLoading && !data) return <Section title={title} list={false}><Card padded={false} aria-busy="true" aria-label="Caricamento">{[0, 1, 2, 3, 4].map(i => (
-    <div key={i} className="td-cat"><div className="td-cat-head"><Skeleton width={29} height={29} radius={7} /><Skeleton width="45%" height={15} /><Skeleton width={56} height={15} style={{ marginLeft: 'auto' }} /></div><Skeleton height={4} radius={2} /></div>
+    <div key={i} className="td-cat"><Skeleton width={36} height={36} radius={9} /><div className="td-cat-main"><div className="td-cat-head"><Skeleton width="45%" height={15} /><Skeleton width={56} height={15} style={{ marginLeft: 'auto' }} /></div><Skeleton height={4} radius={2} /></div></div>
   ))}</Card></Section>;
   const cats = data?.categories ?? [];
   if (!cats.length) return null;
@@ -249,13 +260,15 @@ function Categories({ period }: { period: Period }) {
       <Card padded={false}>
         {cats.slice(0, 5).map(c => (
           <div key={c.id} className="td-cat">
-            <div className="td-cat-head">
-              <IconTile icon={c.icon || 'Tag'} color={c.color ?? undefined} seed={c.name} size={29} />
-              <span className="t-body td-cat-name">{c.name}</span>
-              <span className="t-footnote t-label-2 tabular">{formatPercent(c.share)}</span>
-              <Money className="t-body" value={c.amount} currency={cur} sign="never" trim />
+            <IconTile icon={c.icon || 'Tag'} color={c.color ?? undefined} seed={c.name} size={36} />
+            <div className="td-cat-main">
+              <div className="td-cat-head">
+                <span className="t-body td-cat-name">{c.name}</span>
+                <span className="t-footnote t-label-2 tabular">{formatPercent(c.share)}</span>
+                <Money className="t-body" value={c.amount} currency={cur} sign="never" trim />
+              </div>
+              <ProgressBar value={c.share} tone={`var(--c-${categoryToken(c.color, c.name)})`} height={4} aria-label={`${c.name} ${formatPercent(c.share)}`} />
             </div>
-            <ProgressBar value={c.share} tone={`var(--c-${categoryToken(c.color, c.name)})`} height={4} aria-label={`${c.name} ${formatPercent(c.share)}`} />
           </div>
         ))}
       </Card>
@@ -271,7 +284,7 @@ function Loans() {
   if (!open.length) return null;
   // totale dal backend (convertito in valuta base); fallback locale solo se tutte le valute coincidono
   return (
-    <Section title="Prestiti aperti" action={<><MetricInfo metric="receivables" /><SectionLink label="Tutti" onClick={() => nav.push('/more/loans')} /></>}>
+    <Section title="Prestiti aperti" action={<SectionLink label="Tutti" onClick={() => nav.push('/more/loans')} />}>
       {open.slice(0, 3).map(l => (
         <Row key={l.id} leading={<IconTile icon="HandCoins" color="teal" />} title={l.title}
           subtitle={`${formatMoney(l.totalRepaid ?? 0, { currency: l.currency, trim: true })} di ${formatMoney(l.amount, { currency: l.currency, trim: true })}`}

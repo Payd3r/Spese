@@ -50,9 +50,10 @@ export function Page({ children, className, style, tabbar = true, onRefresh, pad
       if (innerRef.current) innerRef.current.style.transform = d ? `translate3d(0,${t},0)` : '';
       if (indRef.current) { indRef.current.style.transform = `translate3d(0,${d - 44}px,0)`; indRef.current.style.opacity = String(Math.min(1, d / THRESHOLD)); }
     };
-    const start = (e: TouchEvent) => { if (el.scrollTop <= 0 && !refreshing.current) { startY = e.touches[0].clientY; active = true; dy = 0; } else active = false; };
+    const start = (e: TouchEvent) => { if (e.touches[0].clientX <= 28) { active = false; return; } if (el.scrollTop <= 0 && !refreshing.current) { startY = e.touches[0].clientY; active = true; dy = 0; } else active = false; };
     const move = (e: TouchEvent) => {
       if (!active) return;
+      if (document.documentElement.classList.contains('nav-swiping')) { active = false; if (dy) apply(0, false); dy = 0; return; }
       const d = e.touches[0].clientY - startY;
       if (d <= 0) { if (dy) apply(0, false); dy = 0; return; }
       if (el.scrollTop > 0) return;

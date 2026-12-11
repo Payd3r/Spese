@@ -21,12 +21,13 @@ export function usePullToRefresh(scrollRef: RefObject<HTMLElement>, onRefresh?: 
     let y0 = 0, x0 = 0, active = false, armed = false, crossed = false, cur = 0;
     const start = (e: TouchEvent) => {
       if (busy.current || e.touches.length !== 1) return;
-      armed = el.scrollTop <= 0;
+      armed = el.scrollTop <= 0 && e.touches[0].clientX > 28;
       active = false; crossed = false; cur = 0;
       y0 = e.touches[0].clientY; x0 = e.touches[0].clientX;
     };
     const move = (e: TouchEvent) => {
       if (!armed || busy.current) return;
+      if (document.documentElement.classList.contains('nav-swiping')) { armed = false; active = false; setPull(0); return; }
       const dy = e.touches[0].clientY - y0;
       if (!active) {
         if (dy > 8 && dy > Math.abs(e.touches[0].clientX - x0) && el.scrollTop <= 0) active = true;

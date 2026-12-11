@@ -39,8 +39,8 @@ export async function closeLoan(loan: Loan): Promise<{ queued: boolean; message?
     const r = await api.loans.close(loan.id);
     const remaining = r.data?.remainingAmount || 0;
     const over = r.data?.overpaidAmount || 0;
-    const message = remaining > 0 ? `Residuo non restituito: ${remaining.toFixed(2)} ${loan.currency}`
-      : over > 0 ? `Guadagno registrato: ${over.toFixed(2)} ${loan.currency}` : undefined;
+    const message = remaining > 0 ? `Spesa reale registrata: ${remaining.toFixed(2)} ${loan.currency} non rientrati`
+      : over > 0 ? `Rientro oltre il prestito registrato come entrata: ${over.toFixed(2)} ${loan.currency}` : undefined;
     return { queued: false, message };
   }
   await addPendingLoanOperation(uid(), { type: 'close', loanId: loan.id, data: { loanId: loan.id }, timestamp: now() });

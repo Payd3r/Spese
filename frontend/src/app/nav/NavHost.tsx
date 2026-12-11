@@ -112,6 +112,7 @@ function TabStack({ tab }: { tab: TabId }) {
         st.mode = 'drag';
         st.top.classList.add('is-dragging'); st.below.classList.add('is-dragging');
         st.below.style.visibility = 'visible';
+        document.documentElement.classList.add('nav-swiping');
         const a = document.activeElement as HTMLElement | null; a?.blur?.();
       }
       if (e.cancelable) e.preventDefault();
@@ -124,6 +125,7 @@ function TabStack({ tab }: { tab: TabId }) {
       if (!st) return;
       const s = st; st = null;
       if (s.mode !== 'drag') return;
+      window.setTimeout(() => document.documentElement.classList.remove('nav-swiping'), 50);
       const commit = s.dx > W() * 0.4 || s.v > 0.5;
       s.top.classList.remove('is-dragging'); s.below.classList.remove('is-dragging');
       const clear = () => {

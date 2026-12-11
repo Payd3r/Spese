@@ -26,10 +26,14 @@ function sliceRange<T extends { date: string }>(h: T[], range: Range): T[] {
 }
 
 function Hero({ data, history, loadingHistory }: { data: Overview; history: HistoryPoint[]; loadingHistory: boolean }) {
-  const [range, setRange] = useState<Range>('3M');
+  const [picked, setRange] = useState<Range>('3M');
   const cur = data.currency || 'EUR';
   // l'ultimo punto è il valore live mostrato in alto (gli snapshot sono 1 al giorno): numero e grafico coincidono
   const live = useMemo(() => withLivePoint(history, (date) => ({ date, netWorth: data.netWorth }) as HistoryPoint), [history, data.netWorth]);
+  // only offer windows that are shorter than the recorded history (otherwise every pill shows the same chart)
+  const histDays = live.length ? Math.round((Date.now() - new Date(live[0].date).getTime()) / 864e5) : 0;
+  const ranges = useMemo(() => RANGES.filter((r) => r.value === 'ALL' || RANGE_DAYS[r.value as Range] < histDays), [histDays]);
+  const range: Range = ranges.some((r) => r.value === picked) ? picked : (ranges.length > 1 ? (ranges[ranges.length - 2].value as Range) : 'ALL');
   const pts = useMemo(() => sliceRange(live, range), [live, range]);
   const values = useMemo(() => pts.map((p) => p.netWorth), [pts]);
   const labels = useMemo(() => pts.map((p) => formatDate(p.date, { day: 'numeric', month: 'short', year: 'numeric' })), [pts]);
@@ -58,9 +62,11 @@ function Hero({ data, history, loadingHistory }: { data: Overview; history: Hist
             <p className="t-footnote t-label-2" style={{ textAlign: 'center', padding: '28px 0' }}>Dati insufficienti per il grafico.</p>
           ) : <LineChart values={values} labels={labels} height={150} format={fmt} aria-label={`Andamento del patrimonio netto, da ${fmt(first)} a ${fmt(last)}`} />}
       </div>
-      <div className="wl-range">
-        <Segmented value={range} onChange={(v) => setRange(v as Range)} options={RANGES} aria-label="Intervallo del grafico" />
-      </div>
+      {ranges.length > 1 && (
+        <div className="wl-range">
+          <Segmented value={range} onChange={(v) => setRange(v as Range)} options={ranges} aria-label="Intervallo del grafico" />
+        </div>
+      )}
     </>
   );
 }
@@ -122,7 +128,6 @@ export default function Wealth() {
     { label: 'Crypto', value: Math.max(0, data.kraken.value) },
     { label: 'Crediti', value: Math.max(0, data.receivables) },
   ] : [];
-  const unconfirmed = data?.holdings.filter((h) => !h.quantityConfirmed).length ?? 0;
   const failed = overview.isError && !data;
 
   return (
@@ -153,8 +158,7 @@ export default function Wealth() {
             </div>
           </Section>
 
-          <Section title="Investimenti" action={<MetricInfo metric="investments" />}
-            footer={unconfirmed > 0 ? `${unconfirmed === 1 ? '1 posizione ha' : `${unconfirmed} posizioni hanno`} quote stimate: tocca per inserire quelle esatte.` : undefined}>
+          <Section title="Investimenti" action={<MetricInfo metric="investments" />}>
             {data.holdings.length === 0
               ? <Row title="Nessuna posizione" />
               : data.holdings.map((h) => <HoldingRow key={h.id} h={h} />)}
@@ -180,7 +184,7 @@ export default function Wealth() {
           </Section>
 
           {data.receivables > 0 && (
-            <Section title="Prestiti da riavere" action={<MetricInfo metric="receivables" />}>
+            <Section title="Prestiti da riavere">
               <Row leading={<IconTile icon="HandCoins" color="orange" />} title="Da riavere" accessory="chevron"
                 value={<Money value={data.receivables} currency={cur} style={LABEL} />} onClick={() => nav.push('/more/loans')} />
             </Section>

@@ -6,7 +6,7 @@ export interface ManageRow { id: string; title: string; icon: IconName; color: s
 export const manageRows: ManageRow[] = [
   { id: 'accounts', title: 'Conti', icon: 'Wallet', color: 'blue', route: '/more/accounts', subtitle: 'Saldi, riconciliazione' },
   { id: 'categories', title: 'Categorie', icon: 'Tag', color: 'orange', route: '/more/categories', subtitle: 'Spese ed entrate' },
-  { id: 'loans', title: 'Prestiti', icon: 'HandCoins', color: 'green', route: '/more/loans', subtitle: 'Da riavere e rimborsi' },
+  { id: 'loans', title: 'Prestiti', icon: 'HandCoins', color: 'green', route: '/more/loans', subtitle: 'Da riavere e rientri' },
   { id: 'recurring', title: 'Ricorrenti', icon: 'Repeat', color: 'purple', route: '/more/recurring', subtitle: 'Abbonamenti e rate' },
   { id: 'transfers', title: 'Giroconti', icon: 'ArrowLeftRight', color: 'teal', route: '/more/transfers', subtitle: 'Storico trasferimenti' },
   { id: 'tags', title: 'Tag', icon: 'Hash', color: 'indigo', route: '/more/tags' },

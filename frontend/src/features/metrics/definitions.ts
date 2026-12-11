@@ -1,7 +1,7 @@
 /** Spiegazioni «Come si calcola» — una sola definizione per metrica, riusata in Oggi, Analisi e Patrimonio. */
 export interface MetricDef { title: string; formula: string; notes: string[] }
 
-const EXCL = 'Sono esclusi giroconti (Trasferimento), prestiti e rimborsi e le categorie escluse dai totali.';
+const EXCL = 'Sono esclusi giroconti (Trasferimento), prestiti, rientri e le categorie escluse dai totali.';
 const CUR = 'Tutti gli importi sono convertiti nella valuta base (EUR) al cambio di oggi.';
 
 export const METRICS = {
@@ -54,8 +54,8 @@ export const METRICS = {
   },
   receivables: {
     title: 'Prestiti da riavere',
-    formula: 'Capitale prestato − rimborsi ricevuti, sui soli prestiti attivi.',
-    notes: ['Un prestito chiuso non conta, anche se non è stato restituito per intero.', CUR],
+    formula: 'Capitale prestato − rientri ricevuti, sui soli prestiti attivi.',
+    notes: ['Un prestito chiuso non conta: quanto non è rientrato diventa una spesa reale.', CUR],
   },
   accountBalance: {
     title: 'Saldo del conto',

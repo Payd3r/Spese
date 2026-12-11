@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useProfilePhoto, setProfilePhoto, clearProfilePhoto } from '@/lib/profilePhoto';
 import { Section, TextField, SelectRow, Button, Avatar, Stack } from '@/ui';
 import { toast, haptic, actionSheet } from '@/app';
 import { api } from '@/lib/api';
@@ -14,6 +15,19 @@ export default function ProfilePage() {
   const [currency, setCurrency] = useState(user?.defaultCurrency || 'EUR');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const photo = useProfilePhoto();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    try { await setProfilePhoto(f); haptic('success'); toast.success('Foto aggiornata'); } catch { haptic('error'); toast.error('Immagine non valida'); }
+  };
+  const changePhoto = async () => {
+    haptic('light');
+    const id = await actionSheet({ title: 'Foto profilo', actions: [{ id: 'pick', label: 'Scegli foto' }, ...(photo ? [{ id: 'remove', label: 'Rimuovi foto', destructive: true }] : [])] });
+    if (id === 'pick') fileRef.current?.click();
+    else if (id === 'remove') { clearProfilePhoto(); toast('Foto rimossa'); }
+  };
   const dirty = name.trim() !== (user?.name ?? '') || currency !== (user?.defaultCurrency || 'EUR');
 
   const pickCurrency = async () => {
@@ -32,7 +46,11 @@ export default function ProfilePage() {
 
   return (
     <SubPage title="Profilo">
-      <Stack align="center" style={{ padding: '8px 0 16px' }}><Avatar name={name || email} size={84} /></Stack>
+      <Stack align="center" gap={8} style={{ padding: '8px 0 16px' }}>
+        <button type="button" className="pressable" onClick={changePhoto} aria-label="Cambia foto profilo" style={{ borderRadius: '50%' }}><Avatar name={name || email} size={84} src={photo} /></button>
+        <button type="button" className="nv-link-btn" onClick={changePhoto}>{photo ? 'Cambia foto' : 'Aggiungi foto'}</button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+      </Stack>
       <Section>
         <div className="st-field-row">
           <TextField label="Nome" value={name} onChange={(v) => setName(v)} autoComplete="name" enterKeyHint="done" placeholder="Il tuo nome" error={error ?? undefined} />

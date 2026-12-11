@@ -155,7 +155,8 @@ export function IconTile({ icon, color, seed, size = 29, soft, circle }: IconTil
     </span>
   );
 }
-export function Avatar({ name, size = 40, color }: { name: string; size?: number; color?: string }) {
+export function Avatar({ name, size = 40, color, src }: { name: string; size?: number; color?: string; src?: string | null }) {
+  if (src) return <img src={src} alt="" width={size} height={size} draggable={false} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flex: 'none', display: 'block' }} />;
   const ini = name.trim().split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase()).join('');
   return <IconTile icon={<span style={{ fontSize: size * 0.4, fontWeight: 600 }}>{ini}</span>} color={color} seed={name} size={size} circle />;
 }

@@ -7,7 +7,7 @@ import { badgeStore, openNewTransaction, type NewKind } from './quick';
 import { haptic } from '@/native/haptics';
 import { contextMenu } from '@/native/overlays';
 
-/** Icon + label are ALWAYS rendered for every tab (iOS 26 tab bar): the active state only changes color/background. */
+/** Icon-only tab bar (label kept as aria-label): the active state only changes color/background. */
 const META: Record<TabId, { label: string; icon: string }> = {
   today: { label: 'Oggi', icon: 'TabToday' },
   moves: { label: 'Movimenti', icon: 'TabMoves' },
@@ -58,10 +58,9 @@ export function TabBar() {
               onClick={() => { haptic('selection'); switchTab(t); }}
             >
               <span className="nv-tab-ico">
-                <Icon name={icon} size={24} strokeWidth={1.75} />
+                <Icon name={icon} size={28} strokeWidth={1.75} />
                 {!!b && <span className="nv-badge">{b > 99 ? '99+' : b}</span>}
               </span>
-              <span className="nv-tab-label">{label}</span>
             </button>
           );
         })}
