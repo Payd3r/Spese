@@ -57,6 +57,7 @@ export function parseBankingTransaction(raw, { localAccountId, accountUid, categ
     accountUid,
     categoryId,
     amount,
+    currency: raw.transaction_amount?.currency || null,
     type,
     title: String(title).slice(0, 255),
     note: noteParts.length ? noteParts.join('\n').slice(0, 2000) : null,

@@ -10,6 +10,7 @@ const COUNTRIES = ['IT', 'LT', 'DE', 'FR', 'ES', 'NL', 'IE', 'BE'];
 const DAY = 86400000;
 
 function consent(s: BankSession): { label: string; tone: 'neutral' | 'warning' | 'negative' | 'positive' } {
+  if (s.status === 'expired') return { label: 'Scaduta · riconnetti', tone: 'negative' };
   if (s.status !== 'active') return { label: 'Non attiva', tone: 'negative' };
   if (!s.valid_until) return { label: 'Attiva', tone: 'positive' };
   const left = Math.ceil((new Date(s.valid_until).getTime() - Date.now()) / DAY);

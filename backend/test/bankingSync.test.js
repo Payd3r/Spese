@@ -7,7 +7,8 @@ import { syncBankingTransactions } from '../src/services/enableBanking/syncServi
 test('recovers late bookings, links manual expenses and remains idempotent', async () => {
   const originalConnect = pool.connect;
   const stored = new Map();
-  const manual = { id: 'manual-1' };
+  // Manual entries by amount; two equal ones must not block the import.
+  const manualByAmount = { '16.00': [{ id: 'manual-16' }], '17.00': [{ id: 'a' }, { id: 'b' }] };
   let released = 0;
   const client = {
     release() { released++; },
@@ -15,16 +16,19 @@ test('recovers late bookings, links manual expenses and remains idempotent', asy
       if (sql.includes('pg_try_advisory_lock')) return { rows: [{ locked: true }] };
       if (sql.includes('SELECT bs.*')) return { rows: [{ id: 1, user_id: 'user', account_uid: 'account', local_account_id: 8, aspsp_name: 'Revolut' }] };
       if (sql.includes('FROM categories')) return { rows: [{ id: 1, type: 'income' }, { id: 2, type: 'expense' }] };
-      if (sql.includes('WHERE banking_account_uid')) return { rows: stored.has(args[1]) ? [stored.get(args[1])] : [] };
-      if (sql.includes('SELECT id FROM transactions') && sql.includes('banking_entry_reference =')) {
+      if (sql.includes('SELECT id FROM transactions') && sql.includes('banking_entry_reference = $3')) {
         return { rows: stored.has(args[2]) ? [stored.get(args[2])] : [] };
       }
-      if (sql.includes('SELECT id FROM transactions') && args[3] === 17) return { rows: [{ id: 'a' }, { id: 'b' }] };
-      if (sql.includes('SELECT id FROM transactions')) return { rows: args[3] === 16 && manual.available !== false ? [manual] : [] };
-      if (sql.includes('UPDATE transactions SET')) { manual.available = false; stored.set(args[1], manual); }
+      if (sql.includes('banking_ignored_entries')) return { rows: [] };
+      if (sql.includes('AND t.amount = $4')) return { rows: manualByAmount[args[3]] || [] };
+      if (sql.includes('UPDATE transactions SET') && sql.includes('banking_entry_reference = $2')) {
+        const list = Object.values(manualByAmount).find((l) => l.some((r) => r.id === args[0]));
+        const row = list.splice(list.findIndex((r) => r.id === args[0]), 1)[0];
+        stored.set(args[1], row);
+      }
       if (sql.includes('INSERT INTO transactions')) {
-        const row = { id: `bank-${stored.size}`, amount: args[3], transaction_date: args[7] };
-        stored.set(args[8], row);
+        const row = { id: `bank-${stored.size}`, amount: args[3], transaction_date: args[9] };
+        stored.set(args[10], row);
         return { rows: [row] };
       }
       return { rows: [] };
@@ -39,15 +43,15 @@ test('recovers late bookings, links manual expenses and remains idempotent', asy
   try {
     const first = await syncBankingTransactions({ fetchTransactions, sendPush: false });
     assert.equal(first.created, 3);
-    assert.equal(first.linked, 1);
-    assert.equal(first.skipped, 2);
-    assert.equal(first.errors[0].error, 'AMBIGUOUS_LOCAL_MATCH');
+    assert.equal(first.linked, 2);
+    assert.equal(first.skipped, 1);
+    assert.deepEqual(first.errors, []);
     assert.equal(first.createdTransactions[0].transaction_date, date);
     const second = await syncBankingTransactions({ fetchTransactions, sendPush: false });
     assert.equal(second.created, 0);
     assert.equal(second.linked, 0);
     assert.equal(second.skipped, 6);
-    assert.equal(stored.size, 4);
+    assert.equal(stored.size, 5);
     assert.equal(released, 2);
   } finally { pool.connect = originalConnect; }
 });

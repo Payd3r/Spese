@@ -3,6 +3,10 @@ import { syncBankingTransactions } from './syncService.js';
 
 let job = null;
 let running = false;
+let retryTimer = null;
+let retryAttempt = 0;
+const RETRY_DELAY_MS = 20 * 60 * 1000;
+const MAX_RETRIES = 3;
 
 export async function runScheduledBankingSync(reason = 'cron') {
   if (running) {
@@ -26,11 +30,25 @@ export async function runScheduledBankingSync(reason = 'cron') {
       fetched: summary.fetched,
       created: summary.created,
       linked: summary.linked,
+      transientErrors: summary.transientErrors,
+      expiredSessions: summary.expiredSessions?.length || 0,
       deduplicated: summary.deduplicated?.length || 0,
       crossAccountReview: summary.crossAccountReview?.length || 0,
       skipped: summary.skipped,
       errors: summary.errors?.length || 0,
     });
+    // A bank that was slow or down (e.g. Fineco ASPSP_TIMEOUT) is retried soon,
+    // instead of waiting for the next scheduled run.
+    if (summary.transientErrors > 0 && retryAttempt < MAX_RETRIES && !retryTimer) {
+      retryAttempt += 1;
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        runScheduledBankingSync(`retry ${retryAttempt}/${MAX_RETRIES}`).catch(() => {});
+      }, RETRY_DELAY_MS);
+      retryTimer.unref?.();
+    } else if (!summary.transientErrors) {
+      retryAttempt = 0;
+    }
     return summary;
   } catch (error) {
     console.error('🏦 Banking sync fallito:', error);
@@ -60,6 +78,10 @@ export function startBankingScheduler() {
 }
 
 export function stopBankingScheduler() {
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
   if (job) {
     job.stop();
     job = null;

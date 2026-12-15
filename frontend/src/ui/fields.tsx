@@ -1,8 +1,25 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { cx } from './lib/cx';
 import { Icon } from './Icon';
 import { InlineError } from './feedback';
 import { formatDate } from './lib/format';
+
+/**
+ * autoFocus that is safe inside sliding sheets: the native attribute focuses while the sheet is still off-screen and iOS then
+ * scrolls the overflow:hidden ancestors to "reveal" the input, leaving the sheet stuck under the keyboard.
+ * Here we wait for the slide-in to settle and focus without Safari's own scroll.
+ */
+function useSafeAutoFocus(ref: React.RefObject<HTMLElement>, enabled?: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const el = ref.current; if (!el) return;
+    const t = window.setTimeout(() => {
+      el.focus({ preventScroll: true });
+      for (let p = el.parentElement; p; p = p.parentElement) { if (p.scrollTop && getComputedStyle(p).overflowY === 'hidden') p.scrollTop = 0; }
+    }, el.closest('.nv-sheet') ? 420 : 30);
+    return () => window.clearTimeout(t);
+  }, [enabled, ref]);
+}
 
 /** Notify native/keyboard about focus changes. */
 function emit(type: 'ui:field-focus' | 'ui:field-blur', el: HTMLElement) {
@@ -52,9 +69,10 @@ export interface TextFieldProps extends Omit<React.InputHTMLAttributes<HTMLInput
   trailing?: React.ReactNode;
   clearable?: boolean;
 }
-export function TextField({ value, onChange, label, hint, error, leading, trailing, clearable, className, id, onFocus, onBlur, enterKeyHint = 'done', autoComplete = 'off', ...p }: TextFieldProps) {
+export function TextField({ value, onChange, label, hint, error, leading, trailing, clearable, className, id, onFocus, onBlur, enterKeyHint = 'done', autoComplete = 'off', autoFocus, ...p }: TextFieldProps) {
   const ids = useFieldIds(id);
   const ref = useRef<HTMLInputElement>(null);
+  useSafeAutoFocus(ref, autoFocus);
   return (
     <Field label={label} hint={hint} error={error} htmlFor={ids.id} errorId={ids.errorId} hintId={ids.hintId} className={className}>
       <div className={cx('ui-input', !!error && 'has-error')}>
@@ -117,6 +135,8 @@ export interface AmountFieldProps {
 const CUR_SYMBOL: Record<string, string> = { EUR: '€', USD: '$', GBP: '£', CHF: 'CHF', JPY: '¥' };
 export function AmountField({ value, onChange, currency = 'EUR', sign = 'neutral', onCurrencyPress, label, hint, error, autoFocus, disabled, id, placeholder = '0,00', onFocus, onBlur, onEnter, className, maxDecimals = 2 }: AmountFieldProps) {
   const ids = useFieldIds(id);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useSafeAutoFocus(inputRef, autoFocus);
   const [int, dec] = value.split('.');
   const display = value === '' ? '' : `${(int === '' ? 0 : Number(int)).toLocaleString('it-IT', { maximumFractionDigits: 0 })}${value.includes('.') ? ',' + (dec ?? '') : ''}`;
   const handle = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -138,8 +158,8 @@ export function AmountField({ value, onChange, currency = 'EUR', sign = 'neutral
     <Field label={label} hint={hint} error={error} htmlFor={ids.id} errorId={ids.errorId} hintId={ids.hintId} className={cx('ui-amount-field', className)}>
       <div className={cx('ui-amount', `sg-${sign}`, value !== '' && 'has-value', !!error && 'has-error')}>
         {sign === 'expense' && value !== '' && <span className="ui-amount-sign t-amount-hero" style={{ fontSize: fs }} aria-hidden>{'−'}</span>}
-        <input id={ids.id} className="ui-amount-input t-amount-hero" style={{ fontSize: fs, width: `${Math.max(len, placeholder.length) + 0.6}ch` }} inputMode="decimal" enterKeyHint="done" autoComplete="off" autoCorrect="off"
-          value={display} placeholder={placeholder} onChange={handle} autoFocus={autoFocus} disabled={disabled}
+        <input ref={inputRef} id={ids.id} className="ui-amount-input t-amount-hero" style={{ fontSize: fs, width: `${Math.max(len, placeholder.length) + 0.6}ch` }} inputMode="decimal" enterKeyHint="done" autoComplete="off" autoCorrect="off"
+          value={display} placeholder={placeholder} onChange={handle} disabled={disabled}
           aria-label={typeof label === 'string' ? label : 'Importo'} aria-invalid={!!error || undefined} aria-describedby={describedBy(ids, error, hint)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.currentTarget.blur(); onEnter?.(); } }}
           {...fieldEvents(onFocus, onBlur)} />
@@ -165,12 +185,13 @@ export interface SearchFieldProps {
 export function SearchField({ value, onChange, placeholder = 'Cerca', onCancel, onSubmit, autoFocus, className, ...a }: SearchFieldProps) {
   const [focus, setFocus] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
+  useSafeAutoFocus(ref, autoFocus);
   const showCancel = focus;
   return (
     <form role="search" className={cx('ui-search', showCancel && 'is-focus', className)} onSubmit={(e) => { e.preventDefault(); onSubmit?.(value); ref.current?.blur(); }}>
       <label className="ui-search-box">
         <Icon name="Search" size={16} strokeWidth={2.25} className="ui-search-ico" />
-        <input ref={ref} type="search" value={value} placeholder={placeholder} autoFocus={autoFocus} aria-label={a['aria-label'] ?? placeholder}
+        <input ref={ref} type="search" value={value} placeholder={placeholder} aria-label={a['aria-label'] ?? placeholder}
           inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
           onChange={(e) => onChange(e.target.value)}
           {...fieldEvents((e) => { setFocus(true); void e; }, () => setFocus(false))} />

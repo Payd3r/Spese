@@ -14,8 +14,9 @@
 .ui-navbar-trail { justify-content: flex-end; will-change: transform; }
 /* merged: trailing actions start on the large-title centerline and glide up to the bar centerline while collapsing */
 .ui-navbar.is-merged .ui-navbar-trail { transform: translate3d(0, calc((1 - var(--nb-p, 0)) * 7px), 0); }
-/* pages with a back button: trailing action sits lower; the back button stays on the row line (up, away from the content) */
-.ui-navbar:not(.is-merged) .ui-navbar-trail { transform: translate3d(0, 8px, 0); }
+/* pages with a back button: trailing icon buttons sit lower; the back button stays on the row line (up, away from the content) */
+.ui-navbar:not(.is-merged) .ui-navbar-trail .ui-iconbtn { top: 8px; } /* icon buttons (+) sit lower; text actions (Modifica) stay on the back-button line */
+.ui-navbar-trail .ui-btn.v-plain { margin-right: -6px; }
 .ui-nav-back { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--accent); margin-left: -6px; }
 .ui-largetitle { padding: 0 var(--page-x) 8px; }
 .ui-largetitle > h1 { opacity: var(--nb-lt, 1); padding-right: var(--nb-trail-w, 0px); transform: translate3d(0, calc((1 - var(--nb-lt, 1)) * -4px), 0); }

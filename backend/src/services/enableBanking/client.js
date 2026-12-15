@@ -7,7 +7,7 @@ function getBaseUrl() {
   return (process.env.ENABLE_BANKING_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, '');
 }
 
-async function request(method, pathname, { params, data, headers } = {}) {
+async function request(method, pathname, { params, data, headers, timeout = 60000 } = {}) {
   const token = createEnableBankingJwt();
   try {
     const response = await axios({
@@ -21,7 +21,7 @@ async function request(method, pathname, { params, data, headers } = {}) {
         Accept: 'application/json',
         ...headers,
       },
-      timeout: 60000,
+      timeout,
       validateStatus: () => true,
     });
 
@@ -117,6 +117,8 @@ export async function getAccountTransactions(accountUid, {
       ...(transactionStatus ? { transaction_status: transactionStatus } : {}),
       strategy,
     },
+    // Alcune banche (Fineco) rispondono in modo molto lento.
+    timeout: Number(process.env.ENABLE_BANKING_TX_TIMEOUT_MS) || 180000,
   });
 }
 

@@ -158,7 +158,8 @@ function AlertView({ o }: { o: Extract<Overlay, { kind: 'alert' }> }) {
   const cancelBtn = o.buttons.find((b) => b.style === 'cancel');
   useOverlayLayer(o.id, () => { if (cancelBtn || o.buttons.length === 1) pick(cancelBtn ?? o.buttons[0]); });
   const pick = (b: AlertButton) => { haptic('selection'); close(() => o.resolve(b.value ?? b.label)); };
-  const row = o.buttons.length === 2;
+  // side-by-side only when both labels fit in half of the 270px alert; long labels stack (iOS behaviour)
+  const row = o.buttons.length === 2 && o.buttons.every((b) => b.label.length <= 12);
   return (
     <div className={`nv-ov nv-alert-wrap ${cls}`} role="alertdialog" aria-modal="true" aria-label={o.title}>
       <div className="nv-scrim" />

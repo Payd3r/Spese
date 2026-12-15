@@ -45,7 +45,7 @@ export async function getBankingStatus(req, res, next) {
               ) FILTER (WHERE bal.id IS NOT NULL), '[]') AS accounts
        FROM banking_sessions bs
        LEFT JOIN banking_account_links bal ON bal.banking_session_id = bs.id
-       WHERE bs.user_id = $1
+       WHERE bs.user_id = $1 AND bs.status IN ('active', 'expired')
        GROUP BY bs.id
        ORDER BY bs.created_at DESC`,
       [req.user.id]
@@ -56,6 +56,9 @@ export async function getBankingStatus(req, res, next) {
       suggestedBanks: DEFAULT_BANKS,
       sessions: sessions.rows.map((row) => ({
         ...row,
+        // Consent past its end date is expired even if no sync noticed yet.
+        status: row.status === 'active' && row.valid_until && new Date(row.valid_until) < new Date()
+          ? 'expired' : row.status,
         accounts: typeof row.accounts === 'string' ? JSON.parse(row.accounts) : row.accounts,
       })),
     });
@@ -146,7 +149,7 @@ export async function exchangeBankingCode(req, res, next) {
 
     await client.query(
       `UPDATE banking_sessions SET status = 'replaced', updated_at = CURRENT_TIMESTAMP
-       WHERE user_id = $1 AND aspsp_name = $2 AND status = 'active'`,
+       WHERE user_id = $1 AND aspsp_name = $2 AND status IN ('active', 'expired')`,
       [req.user.id, aspspName]
     );
 
@@ -196,7 +199,17 @@ export async function exchangeBankingCode(req, res, next) {
       linkedAccounts.push(insert.rows[0]);
     }
 
+    // Old connections of the same bank are dead weight once the new one is in place.
+    await client.query(
+      `DELETE FROM banking_sessions WHERE user_id = $1 AND aspsp_name = $2 AND status = 'replaced'`,
+      [req.user.id, aspspName]
+    );
+
     await client.query('COMMIT');
+
+    // Import right away so the reconnected bank does not wait for the next scheduled run.
+    syncBankingTransactions({ userId: req.user.id, lookbackDays: 30, sendPush: false })
+      .catch((err) => console.error('Post-connect banking sync failed:', err.message));
 
     res.json({
       session: bankingSession,
@@ -251,10 +264,8 @@ export async function deleteBankingSession(req, res, next) {
       console.warn('Delete EB session failed (continuing locally):', err.message);
     }
 
-    await pool.query(
-      `UPDATE banking_sessions SET status = 'revoked', updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
-      [id]
-    );
+    // Imported transactions keep their bank references (no FK), so the row can go.
+    await pool.query('DELETE FROM banking_sessions WHERE id = $1 AND user_id = $2', [id, req.user.id]);
 
     res.json({ message: 'Sessione revocata' });
   } catch (error) {

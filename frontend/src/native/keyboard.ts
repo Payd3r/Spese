@@ -112,13 +112,26 @@ export function installKeyboard() {
   window.addEventListener('resize', schedule);
   update();
 
+  // iOS may deliver a single visualViewport resize in the middle of the keyboard animation (height still ~full) and no more:
+  // while a text field is focused (and shortly after it blurs) re-measure on a timer so --kb-h / kb-open never go stale.
+  let poll = 0, pollUntil = 0;
+  const startPoll = () => {
+    pollUntil = Date.now() + 1500;
+    if (poll) return;
+    poll = window.setInterval(() => {
+      update();
+      if (!isTextField(document.activeElement) && Date.now() > pollUntil) { window.clearInterval(poll); poll = 0; }
+    }, 120);
+  };
+
   document.addEventListener('focusin', (e) => {
     const t = e.target as HTMLElement;
     if (!isTextField(t)) return;
+    startPoll();
     schedule();
     [60, 250, 450].forEach((d) => setTimeout(() => { if (document.activeElement === t) scrollFocusedIntoView(t); }, d));
   });
-  document.addEventListener('focusout', () => setTimeout(schedule, 50));
+  document.addEventListener('focusout', () => { startPoll(); setTimeout(schedule, 50); });
 
   // interactive dismiss: scrolling a page/sheet downward-drag while typing, or tapping outside
   let sy = 0, moved = false;

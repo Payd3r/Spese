@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(.claude/scripts/iphone/*)",
+      "Bash(npx -y playwright@1.65.2 screenshot --device=\"iPhone 15 Pro\" *)"
+    ]
+  }
+}
