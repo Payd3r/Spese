@@ -43,7 +43,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
       ENABLE_BANKING_APP_ID: ${ENABLE_BANKING_APP_ID}
       ENABLE_BANKING_KEY_PATH: /app/secrets/e83dda61-4521-4f88-883d-bcc5792f6f4b.pem
-      ENABLE_BANKING_REDIRECT_URL: ${ENABLE_BANKING_REDIRECT_URL:-https://spese.andrea-mauri.duckdns.org/banking/callback}
+      ENABLE_BANKING_REDIRECT_URL: ${ENABLE_BANKING_REDIRECT_URL:-https://spese.mauriandrea.it/banking/callback}
       ENABLE_BANKING_BASE_URL: ${ENABLE_BANKING_BASE_URL:-https://api.enablebanking.com}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
@@ -100,7 +100,7 @@ services:
       - backend
     networks:
       - frontend
-      - web-proxy
+      - cloudflared
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost/health >/dev/null || exit 1"]
       interval: 30s
@@ -118,7 +118,7 @@ services:
       PGADMIN_CONFIG_SERVER_MODE: 'False'
       PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
     ports:
-      - "8093:80"
+      - "127.0.0.1:8093:80"
     networks:
       - backend
     depends_on:
@@ -129,7 +129,7 @@ networks:
     driver: bridge
   frontend:
     driver: bridge
-  web-proxy:
+  cloudflared:
     external: true
 
 volumes:

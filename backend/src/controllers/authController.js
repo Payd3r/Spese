@@ -9,7 +9,7 @@ import { hasPasswordSet } from '../services/passwordAuth.js';
 import pool from '../config/database.js';
 import { ValidationError } from '../middleware/errorHandler.js';
 
-const SINGLE_USER_EMAIL = 'andreamauri2013';
+const SINGLE_USER_EMAIL = process.env.SINGLE_USER_EMAIL || 'admin';
 const JWT_SECRET = process.env.JWT_SECRET || 'tracking-spese-secret-key-30d';
 const SESSION_EXPIRY_DAYS = 365;
 
@@ -28,7 +28,7 @@ const getOrigins = (req) => {
   if (process.env.FRONTEND_URL) origins.add(process.env.FRONTEND_URL);
   origins.add('http://localhost:5173');
   origins.add('http://localhost:8080');
-  origins.add('https://spese.andrea-mauri.duckdns.org');
+  origins.add('https://spese.mauriandrea.it');
   return Array.from(origins);
 };
 
