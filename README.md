@@ -1,5 +1,8 @@
 # 💰 Tracking Spese — Personal Finance & Expense Tracker PWA
 
+Progetto di [Andrea Mauri](https://mauriandrea.it/), sviluppatore web a Como. [Case study](https://mauriandrea.it/projects/tracking-spese/)
+
+
 <p align="center">
   <img src="https://img.shields.io/badge/Status-Active_Development-success?style=for-the-badge&logo=git" alt="Status" />
   <img src="https://img.shields.io/badge/Frontend-React_+_Vite-61DAFB?style=for-the-badge&logo=react" alt="React" />
