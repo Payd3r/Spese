@@ -35,7 +35,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-touch-fullscreen" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <!-- no status-bar-style (black-translucent forces the iOS top blur); opaque #status-fill below removes it -->
+  <!-- edge to edge: the page runs under the status bar (top blur fixed in iOS 27.3). Captured at "Add to Home Screen": reinstall after changing it. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Spese" />
   <meta name="application-name" content="Tracking Spese" />
   
@@ -82,7 +83,6 @@
 
 <body style="margin: 0; padding: 0;">
   <div id="splash" aria-hidden="true"></div>
-  <div id="status-fill" aria-hidden="true"></div>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

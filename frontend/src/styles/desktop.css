@@ -108,9 +108,8 @@
     --r-md: 12px;
   }
 
-  /* Hide mobile floating bottom tab bar and iOS status-fill strip */
+  /* Hide mobile floating bottom tab bar and iOS strip */
   .nv-tabbar { display: none !important; }
-  #status-fill { display: none; }
 
   /* Shift main app stack next to the fixed left sidebar */
   #nv-app-root .nv-navhost {

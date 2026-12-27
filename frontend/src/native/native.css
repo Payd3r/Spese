@@ -11,19 +11,20 @@ input, textarea, [contenteditable="true"], .selectable, [data-copyable] { -webki
 img, a { -webkit-user-drag: none; user-drag: none; }
 button, [role="button"] { -webkit-user-select: none; user-select: none; }
 
+/* Installed iOS app with black-translucent: the layout viewport starts short by the status bar height and clips the bottom.
+   A fixed / overflow:hidden root keeps it that way; an in-flow root 100vh tall makes WebKit grow it to the full screen. */
+@media (display-mode: standalone) and (hover: none) {
+  html { position: static; overflow: visible; height: 100vh; }
+  body, #root, #splash { height: 100vh; bottom: auto; }
+}
+
 /* visual-viewport box: everything global lives inside it */
 .vv-box { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--app-h); }
 .app-root { z-index: var(--z-page); overflow: hidden; background: var(--bg); color: var(--label); }
 
 /* Full-bleed: when the keyboard is closed the box covers the whole layout viewport (incl. bottom safe area). */
 html:not(.kb-open) .vv-box { top: 0; height: 100%; }
-
-/* iOS 26+/27 top blur removal: full-width, opaque, fixed element at the very top (first hit-test candidate).
-   No backdrop-filter. Must stay topmost: do not add overlays above it. */
-#status-fill {
-  position: fixed; top: 0; left: 0; right: 0; height: max(var(--sat), 1px); z-index: 2147483647;
-  background-color: var(--bg); pointer-events: none;
-}
+@media (display-mode: standalone) and (hover: none) { html:not(.kb-open) .vv-box { height: 100vh; } }
 
 /* ---------- navigation stack ---------- */
 .nv-navhost { position: absolute; inset: 0; overflow: hidden; }
@@ -103,14 +104,14 @@ html.kb-open .nv-offline { opacity: 0; pointer-events: none; }
 .nv-sheet-host { z-index: var(--z-sheet); pointer-events: none; }
 .nv-sheet-host[inert] { pointer-events: none; }
 .nv-sheet-layer { position: absolute; inset: 0; pointer-events: none; }
-.nv-scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity .35s var(--ease-out); pointer-events: auto; }
+.nv-scrim { position: absolute; inset: 0; bottom: calc(-1 * var(--kb-h)); background: var(--scrim); opacity: 0; transition: opacity .35s var(--ease-out); pointer-events: auto; }
 .nv-scrim.is-blur { -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
 .nv-sheet-layer.is-open .nv-scrim, .nv-ov.is-open .nv-scrim { opacity: 1; }
 .nv-sheet-layer.is-under .nv-scrim { opacity: .0 !important; }
-/* iOS sheets: background stays visible; only a light dim at the large detent */
-.nv-sheet-layer .nv-scrim { background: transparent; transition: opacity .35s var(--ease-out), background-color .3s; }
-.nv-sheet-layer:has(.nv-sheet[data-detent="large"]) .nv-scrim { background: rgba(0,0,0,.24); }
-.nv-large-probe { position: absolute; left: 0; top: 0; width: 1px; height: calc(100% - var(--sat) - 16px); visibility: hidden; pointer-events: none; }
+/* iOS sheets: background stays visible but dimmed, more at the large detent */
+.nv-sheet-layer .nv-scrim { background: rgba(0,0,0,.32); transition: opacity .35s var(--ease-out), background-color .3s; }
+.nv-sheet-layer:has(.nv-sheet[data-detent="large"]) .nv-scrim { background: rgba(0,0,0,.48); }
+.nv-large-probe { position: absolute; left: 0; top: 0; width: 1px; height: var(--sheet-max-h); visibility: hidden; pointer-events: none; }
 .nv-sheet {
   position: absolute; left: var(--sheet-m); right: var(--sheet-m); bottom: var(--sheet-m); pointer-events: auto; display: flex; flex-direction: column; overflow: hidden;
   border-radius: var(--r-sheet); outline: none; color: var(--label);
@@ -122,9 +123,9 @@ html.kb-open .nv-offline { opacity: 0; pointer-events: none; }
 }
 /* Keyboard open: the sheet docks on the keyboard (full width, square bottom corners, top radius kept in 38-55). */
 html.kb-open .nv-sheet { left: 0; right: 0; bottom: 0; border-radius: var(--r-sheet-docked) var(--r-sheet-docked) 0 0; }
-.nv-sheet[data-detent="large"] { height: calc(100% - var(--sat) - 16px); }
-.nv-sheet[data-detent="medium"] { height: min(56%, calc(100% - var(--sat) - 16px)); min-height: min(360px, calc(100% - var(--sat) - 16px)); }
-.nv-sheet[data-detent="auto"] { height: auto; max-height: calc(100% - var(--sat) - 16px); }
+.nv-sheet[data-detent="large"] { height: var(--sheet-max-h); }
+.nv-sheet[data-detent="medium"] { height: min(56%, var(--sheet-max-h)); min-height: min(360px, var(--sheet-max-h)); }
+.nv-sheet[data-detent="auto"] { height: auto; max-height: var(--sheet-max-h); }
 .nv-sheet-layer.is-open .nv-sheet { transform: translate3d(0,0,0); }
 .nv-sheet-layer.is-open.is-covered .nv-sheet { transform: scale(.93) translate3d(0,-14px,0); filter: brightness(.7); }
 .nv-sheet-layer.is-closing .nv-sheet { transform: translate3d(0, calc(100% + var(--sheet-m) + 8px), 0); }

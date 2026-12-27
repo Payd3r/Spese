@@ -53,7 +53,9 @@ export function scrollFocusedIntoView(el: HTMLElement | null = document.activeEl
   if (!force && sheet && r.top > vvBottom + 40 && sheet.getBoundingClientRect().top > window.innerHeight * 0.15) return;
   // visible band = scroller box (already ends above a sticky footer) clipped by the keyboard
   const bottomLimit = Math.min(vvBottom, sr.bottom) - 12;
-  const topLimit = Math.max(sr.top, 0) + 12;
+  // edge to edge: the sticky header covers the top of a page scroller
+  const navBottom = sc.querySelector('.ui-navbar')?.getBoundingClientRect().bottom ?? 0;
+  const topLimit = Math.max(sr.top, navBottom, 0) + 12;
   if (r.bottom > bottomLimit) sc.scrollBy({ top: r.bottom - bottomLimit, behavior: 'smooth' });
   else if (r.top < topLimit) sc.scrollBy({ top: r.top - topLimit, behavior: 'smooth' });
 }

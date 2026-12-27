@@ -57,7 +57,7 @@
   --glass-blur: saturate(180%) blur(24px);
   --glass-border: light-dark(rgba(0,0,0,.06), rgba(255,255,255,.10));
   --glass-highlight: inset 0 .5px 0 light-dark(rgba(255,255,255,.7), rgba(255,255,255,.14));
-  --scrim: rgba(0,0,0,.4);
+  --scrim: rgba(0,0,0,.5);
 
   /* layout */
   --sat: env(safe-area-inset-top, 0px);
@@ -67,7 +67,14 @@
   --vv-h: 100dvh;
   --kb-h: 0px;
   --tabbar-h: calc(49px + var(--sab));
-  --navbar-h: calc(40px + var(--sat));
+  /* sticky header sits slightly inside the status area, right under the Dynamic Island */
+  --nav-top: max(0px, calc(var(--sat) - 8px));
+  --navbar-h: calc(40px + var(--nav-top));
+  /* large sheet: top edge just under the status bar */
+  --sheet-max-h: calc(100% - var(--sat) - 6px);
+  /* translucent bar material over scrolling content */
+  --bar-bg: color-mix(in srgb, var(--bg) 72%, transparent);
+  --bar-blur: saturate(180%) blur(20px);
   --page-x: 16px;
 
   /* radii */
