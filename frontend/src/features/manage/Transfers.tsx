@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNav, useScreenActive, openNewTransaction } from '@/app';
+import { useNav, useScreenActive, useIsDesktop, openNewTransaction } from '@/app';
 import { Page, NavBar, Section, Row, IconTile, IconButton, Money, SkeletonRows, EmptyState, Banner, Button, formatDate } from '@/ui';
 import { fetchTransfers, refreshAll, errMsg, type TransferItem } from './data';
 
@@ -8,6 +8,7 @@ const PAGE = 40;
 
 export default function Transfers() {
   const nav = useNav();
+  const isDesktop = useIsDesktop();
   const qc = useQueryClient();
   const active = useScreenActive();
   const [items, setItems] = useState<TransferItem[] | null>(null);
@@ -31,8 +32,8 @@ export default function Transfers() {
   const next = async () => { setLoadingMore(true); await load(false, items?.length ?? 0); setLoadingMore(false); };
 
   return (
-    <Page onRefresh={async () => { await load(true); await refreshAll(qc); }}>
-      <NavBar title="Giroconti" back={{ label: 'Altro', onClick: () => nav.pop() }} trailing={<IconButton icon="Plus" label="Nuovo giroconto" onClick={() => openNewTransaction('transfer')} />} />
+    <Page className="mg-page" onRefresh={async () => { await load(true); await refreshAll(qc); }}>
+      <NavBar title="Giroconti" back={isDesktop ? undefined : { label: 'Altro', onClick: () => nav.pop() }} trailing={<IconButton icon="Plus" label="Nuovo giroconto" onClick={() => openNewTransaction('transfer')} />} />
       <div className="mg-pad">
         {items === null && <SkeletonRows count={5} />}
         {err && <Banner tone="negative" title="Errore" message={err} action={<Button size="small" variant="tinted" onClick={() => load(true)}>Riprova</Button>} />}

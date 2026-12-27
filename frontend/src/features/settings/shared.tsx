@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Page, NavBar, Skeleton, SkeletonRows, InlineError, Button, Icon, IconTile, type IconName } from '@/ui';
-import { nav, useScreenActive, SyncIndicator } from '@/app';
+import { nav, useIsDesktop, useScreenActive, SyncIndicator } from '@/app';
 
 /** Standard pushed screen: large title + back to the previous screen. */
-export function SubPage({ title, subtitle, children, onRefresh, trailing, backLabel = 'Altro' }: {
-  title: string; subtitle?: ReactNode; children: ReactNode; onRefresh?: () => Promise<unknown> | void; trailing?: ReactNode; backLabel?: string;
+export function SubPage({ title, subtitle, children, onRefresh, trailing, backLabel = 'Altro', hideBackOnDesktop = false }: {
+  title: string; subtitle?: ReactNode; children: ReactNode; onRefresh?: () => Promise<unknown> | void; trailing?: ReactNode; backLabel?: string; hideBackOnDesktop?: boolean;
 }) {
+  const isDesktop = useIsDesktop();
+  const resolvedBackLabel = isDesktop && backLabel === 'Altro' ? 'Impostazioni' : backLabel;
+  const back = isDesktop && hideBackOnDesktop ? undefined : { label: resolvedBackLabel, onClick: () => nav.pop() };
   return (
-    <Page onRefresh={onRefresh}>
-      <NavBar title={title} subtitle={subtitle} back={{ label: backLabel, onClick: () => nav.pop() }} trailing={trailing ?? <SyncIndicator />} />
+    <Page className="st-subpage" onRefresh={onRefresh}>
+      <NavBar title={title} subtitle={subtitle} back={back} trailing={trailing ?? <SyncIndicator />} />
       {children}
     </Page>
   );

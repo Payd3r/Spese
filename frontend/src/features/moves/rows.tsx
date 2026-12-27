@@ -114,6 +114,7 @@ export const MoveRow = memo(function MoveRow({ m, selecting, selected, onOpen, o
   const sub = [m.transferTo ? `${m.accountName} → ${m.transferTo}` : m.accountName, transfer ? 'Giroconto' : m.categoryName, ...m.tags].filter(Boolean).join(' · ');
   const value = transfer ? 0 : signed(m);
   const sw = selecting ? { leading: [], trailing: [] } : swipe(m);
+  const desktopActs = selecting ? [] : [...sw.leading, ...sw.trailing];
   const label = `${m.title}, ${formatMoney(signed(m), { currency: m.accountCurrency || 'EUR' })}, ${sub}`;
   return (
     <SwipeRow disabled={selecting} leading={sw.leading} trailing={sw.trailing}>
@@ -130,11 +131,29 @@ export const MoveRow = memo(function MoveRow({ m, selecting, selected, onOpen, o
             </span>
             <span className="t-footnote t-label-2 t-truncate">{sub}</span>
           </span>
+          <span className="mv-row-dt-col mv-row-dt-acc t-footnote t-label-2 t-truncate">{m.transferTo ? `${m.accountName} → ${m.transferTo}` : m.accountName ?? '—'}</span>
+          <span className="mv-row-dt-col mv-row-dt-cat t-footnote t-label-2 t-truncate">{transfer ? 'Giroconto' : m.categoryName ?? '—'}{m.tags.length ? ` · ${m.tags.join(', ')}` : ''}</span>
           <span className="mv-row-amt">
             <Money value={value} currency={m.accountCurrency || 'EUR'} sign="auto" colored={!transfer && value > 0} className={cx('t-body', transfer && 't-label-2')} />
             {m.originalCurrency && m.originalAmount ? <span className="t-caption t-label-2 tabular">{formatMoney(m.originalAmount, { currency: m.originalCurrency, sign: 'never' })}</span> : null}
           </span>
         </button>
+        {desktopActs.length > 0 && (
+          <div className="mv-row-dt-actions" aria-label="Azioni rapide">
+            {desktopActs.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                className={cx('mv-dt-act', a.tone === 'danger' && 'is-danger')}
+                aria-label={a.label}
+                title={a.label}
+                onClick={(e) => { e.stopPropagation(); a.run(); }}
+              >
+                <Icon name={a.icon} size={15} />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </SwipeRow>
   );

@@ -31,7 +31,7 @@ export default function SyncPage() {
   const ai = data?.ai;
 
   return (
-    <SubPage title="Sincronizzazione" onRefresh={reload}>
+    <SubPage title="Sincronizzazione" onRefresh={reload} hideBackOnDesktop>
       <Section title="App">
         <Row leading={<Tile icon="Wifi" color="green" />} title="Connessione"
           value={<span className={sync.isFullyOnline ? 'st-ok' : 'st-warn'}>{sync.isFullyOnline ? 'Online' : sync.isOnline ? 'Server non raggiungibile' : 'Offline'}</span>} />

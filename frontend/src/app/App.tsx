@@ -1,4 +1,6 @@
+import { openNewTransaction } from './quick';
 import { useEffect, useState } from 'react';
+import { useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useAuth } from '@/contexts/AuthContext';
 import { SyncProvider } from '@/contexts/SyncContext';
@@ -17,32 +19,25 @@ import { toast } from '@/native/toast';
 import { NavHost } from './nav/NavHost';
 import { initNav, push } from './nav/store';
 import { TabBar } from './TabBar';
+import { DesktopSidebar } from './DesktopSidebar';
+import { installDesktopShortcuts } from './desktopShortcuts';
 import { OfflineBanner } from './OfflineBanner';
 import { maybeSuggestInstall } from './sheets/InstallSheet';
 import './routes';
 
 let splashHidden = false;
 function revealApp() { if (!splashHidden) { splashHidden = true; hideSplash(); } }
-// hard cap: never keep the splash longer than 2.5s from page load
-window.setTimeout(revealApp, Math.max(0, 2500 - performance.now()));
+// hard cap: never keep the splash longer than 1s from page load
+window.setTimeout(revealApp, Math.max(0, 1000 - performance.now()));
 
-/** Hide the splash once the shell is mounted and either cached data is shown or the first fetches settled. */
+/** Hide the splash as soon as the persisted cache has restored and the shell painted (skeletons handle in-flight fetches). */
 function useRevealWhenReady(enabled: boolean) {
+  const isRestoring = useIsRestoring();
   useEffect(() => {
-    if (!enabled) return;
-    const cache = queryClient.getQueryCache();
-    const check = () => {
-      const hasData = cache.getAll().some((q) => q.state.data !== undefined);
-      if (hasData || queryClient.isFetching() === 0) { revealApp(); return true; }
-      return false;
-    };
-    // wait one frame so the restored/cached screen has painted
-    let unsub = () => {};
-    const raf = requestAnimationFrame(() => {
-      if (!check()) unsub = cache.subscribe(() => { if (check()) unsub(); });
-    });
-    return () => { cancelAnimationFrame(raf); unsub(); };
-  }, [enabled]);
+    if (!enabled || isRestoring) return;
+    const raf = requestAnimationFrame(revealApp);
+    return () => cancelAnimationFrame(raf);
+  }, [enabled, isRestoring]);
 }
 
 function openTxFromUrl(url: string) {
@@ -65,6 +60,11 @@ function Shell() {
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     if (q.get('tx')) { openTxFromUrl(location.href); }
+    const nk = q.get('new');
+    if (nk === 'expense' || nk === 'income' || nk === 'loan') {
+      history.replaceState(history.state, '', location.pathname);
+      window.setTimeout(() => openNewTransaction(nk), 600); // after the shell/routes are mounted
+    }
     if (location.pathname === '/auth') history.replaceState(history.state, '', '/');
     const onMsg = (e: MessageEvent) => { if (e.data?.type === 'OPEN_TRANSACTION') openTxFromUrl(e.data.url); };
     navigator.serviceWorker?.addEventListener('message', onMsg);
@@ -92,8 +92,11 @@ function Shell() {
     return () => document.removeEventListener('visibilitychange', clear);
   }, []);
 
+  useEffect(() => installDesktopShortcuts(), []);
+
   return (
     <div id="nv-app-root" className="vv-box app-root">
+      <DesktopSidebar />
       <NavHost />
       <TabBar />
       <OfflineBanner />

@@ -13,3 +13,25 @@
 .auth-or { display: flex; align-items: center; gap: 12px; }
 .auth-or::before, .auth-or::after { content: ''; flex: 1; height: .5px; background: var(--separator); }
 .auth-note { text-align: center; margin: 0; padding: 0 8px; }
+
+@media (min-width: 1024px) {
+  .auth-screen {
+    background:
+      radial-gradient(640px 420px at 50% 18%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 72%),
+      light-dark(#F3F4F6, #09090B);
+  }
+  .auth-body {
+    max-width: 440px;
+    padding: 40px 36px 36px;
+    border-radius: 24px;
+    background: light-dark(#FFFFFF, #151518);
+    border: 1px solid color-mix(in srgb, var(--separator) 58%, transparent);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, light-dark(.10, .48));
+  }
+  .auth-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 17px;
+  }
+  .auth-head h1 { font-size: 30px; line-height: 36px; }
+}

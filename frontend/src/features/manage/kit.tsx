@@ -17,13 +17,11 @@ export interface FormSheetProps {
   /** render a div instead of a form (when children contain a nested form, e.g. SearchField) */
   noForm?: boolean;
 }
-/** Standard form sheet: Annulla (guarded) in header, single primary CTA in footer above the keyboard, dismiss-guard when dirty. */
+/** Standard form sheet: single primary CTA in footer above the keyboard, dismiss-guard when dirty. */
 export function FormSheet({ title, dirty, saving, canSave = true, saveLabel = 'Salva', onSave, children, detent = 'large', noForm }: FormSheetProps) {
-  const { requestDismiss } = useSheetControls();
   return (
     <Sheet
       detent={detent} title={title}
-      leading={<Button variant="plain" size="small" onClick={() => { void requestDismiss(); }}>Annulla</Button>}
       onDismissAttempt={() => (dirty && !saving ? confirmDiscard() : true)}
       footer={<Button fullWidth loading={saving} disabled={!canSave} onClick={() => { void onSave(); }}>{saveLabel}</Button>}
     >

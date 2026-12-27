@@ -144,6 +144,7 @@ export function AmountField({ value, onChange, currency = 'EUR', sign = 'neutral
     const data = (e.nativeEvent as InputEvent).data;
     const caret = e.target.selectionStart ?? t.length;
     if (data === '.' && caret > 0 && t[caret - 1] === '.') t = t.slice(0, caret - 1) + ',' + t.slice(caret);
+    else if (maxDecimals > 0 && data && data.length > 1 && !t.includes(',') && new RegExp(`^\\d+\\.\\d{1,${maxDecimals}}$`).test(t.trim())) t = t.trim().replace('.', ',');
     const hasComma = t.includes(',');
     const [a, ...rest] = t.replace(/\./g, '').split(',');
     let i = a.replace(/\D/g, '').replace(/^0+(?=\d)/, '');

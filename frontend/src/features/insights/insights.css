@@ -14,3 +14,240 @@
 .ins-hm[data-kind='year'] .ui-heatmap { grid-auto-columns: 1fr; gap: 2px; }
 .ins-row-gap > * + * { margin-top: 12px; }
 .ins-pace-bar { margin-top: var(--s-3, 12px); }
+
+.ins-controls, .ins-grid, .ins-grid-top, .ins-bars-pair, .ins-rail-top, .ins-cats-grid, .ins-grid-mid, .ins-mid-col, .ins-cat-detail { display: contents; }
+.ins-cats-donut { margin-bottom: 12px; }
+
+@media (min-width: 1024px) {
+  .ins-pad { padding: 0; }
+  .ins-card { margin: 0; }
+  .ins-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .ins-seg { padding: 0; width: 320px; flex: none; }
+  .ins-nav { padding: 0; min-width: 240px; gap: 8px; }
+
+  .ins-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Unified internal card headers for ALL sections on Analisi */
+  .ins-grid .ui-section {
+    margin: 0;
+    background: var(--surface);
+    border: var(--dt-card-border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .ins-grid .ui-section-head {
+    padding: 13px 18px;
+    border-bottom: .5px solid color-mix(in srgb, var(--separator) 50%, transparent);
+    min-height: 46px;
+  }
+  .ins-grid .ui-section-title {
+    font-size: 13px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--label-2);
+  }
+  .ins-grid .ui-section > .ui-card,
+  .ins-grid .ui-section > .ui-list {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  /* Top row: Entrate e uscite stretches smoothly to match right rail */
+  .ins-grid-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+    gap: 20px;
+    align-items: stretch;
+  }
+  .ins-flow-sec { height: 100%; }
+  .ins-flow-sec > .ui-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 20px 20px;
+  }
+  .ins-kpis { margin-bottom: 18px; }
+  .ins-bars-pair {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: stretch;
+    margin-top: 4px;
+  }
+  .ins-bars-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ins-bars-col .ins-chart-title { margin: 0 0 6px; }
+  .ins-bars-col .ui-barchart {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .ins-bars-col .ui-bars {
+    flex: 1;
+    min-height: 160px;
+    height: auto !important;
+  }
+  .ins-rail-top {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  /* Categorie di spesa: unified split card with matched height */
+  .ins-cats-grid {
+    display: grid;
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    gap: 0;
+    align-items: stretch;
+  }
+  .ins-cats-donut {
+    margin-bottom: 0;
+    padding: 28px 20px;
+    border: 0 !important;
+    border-right: .5px solid color-mix(in srgb, var(--separator) 50%, transparent) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ins-cats-donut .ui-donut {
+    width: 206px !important;
+    height: 206px !important;
+  }
+  .ins-cats-donut .ui-donut svg { width: 100%; height: 100%; }
+  .ins-cats-grid > .ui-list {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  /* Mid row: matched height across columns */
+  .ins-grid-mid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    gap: 20px;
+    align-items: stretch;
+  }
+  .ins-fees-sec { grid-column: 1; grid-row: 1; }
+  .ins-hm-sec { grid-column: 1; grid-row: 2; height: 100%; }
+  .ins-hm-sec > .ui-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 18px 20px;
+  }
+  .ins-mid-right { grid-column: 2; grid-row: 1 / span 2; }
+  .ins-mid-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  /* Desktop Month Calendar Heatmap */
+  .ins-cal-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(150px, .8fr);
+    gap: 24px;
+    align-items: center;
+  }
+  .ins-cal-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .ins-cal-dow {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    text-align: center;
+    font: 600 11px/14px var(--font);
+    color: var(--label-3);
+    text-transform: uppercase;
+  }
+  .ins-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .ins-cal-cell {
+    aspect-ratio: 1;
+    max-height: 46px;
+    width: 100%;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font: 500 12px/14px var(--font);
+    font-variant-numeric: tabular-nums;
+    color: var(--label-2);
+    transition: transform var(--dur-1), outline-color var(--dur-1);
+  }
+  .ins-cal-cell.is-strong { color: #fff; font-weight: 600; }
+  .ins-cal-cell.is-pad { background: transparent; pointer-events: none; }
+  .ins-cal-cell.is-future {
+    background: transparent;
+    border: 1px dashed color-mix(in srgb, var(--separator) 55%, transparent);
+    color: var(--label-3);
+    opacity: .65;
+  }
+  .ins-cal-cell:not(.is-pad):hover { outline: 1.5px solid var(--label-2); outline-offset: 1px; }
+  .ins-cal-side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-left: 20px;
+    border-left: .5px solid color-mix(in srgb, var(--separator) 50%, transparent);
+  }
+  .ins-cal-stat { display: flex; flex-direction: column; gap: 2px; }
+  .ins-cal-legend {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-top: 4px;
+  }
+  .ins-cal-legend i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+
+  .ins-hm .ui-heatmap { grid-auto-columns: 1fr; gap: 5px; }
+  .ins-hm[data-kind='quarter'] .ui-heatmap { grid-auto-columns: 1fr; gap: 4px; }
+  .ins-hm[data-kind='year'] .ui-heatmap { grid-auto-columns: 1fr; gap: 3px; }
+  .ui-heatmap span:hover { outline: 1.5px solid var(--label-2); outline-offset: 1px; }
+
+  .ins-cat-page { --dt-max-w: 1200px; }
+  .ins-cat-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .ins-cat-detail .ui-bars { height: 170px !important; }
+}
+
+@media (min-width: 1920px) {
+  .ins-grid-top { grid-template-columns: minmax(0, 1.8fr) minmax(380px, 1fr); gap: 24px; }
+  .ins-grid-mid { gap: 24px; }
+}

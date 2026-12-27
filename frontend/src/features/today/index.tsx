@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { SyncIndicator, useNav, useOnline, useLongPressMenu, confirmDestructive, copyText, toast, haptic } from '@/app';
+import { SyncIndicator, useIsDesktop, useNav, useOnline, useLongPressMenu, confirmDestructive, copyText, toast, haptic } from '@/app';
 import type { ActionItem } from '@/native/overlays';
 import {
   Page, NavBar, Section, Row, Card, Segmented, Money, IconTile, Icon, Banner, Button,
@@ -179,7 +179,7 @@ function Accounts() {
   if (isLoading) return <div className="td-accounts" aria-busy="true">{[0, 1, 2].map(i => <Skeleton key={i} width={156} height={96} radius={20} className="td-acc" />)}</div>;
   if (isError || !data?.length) return null;
   return (
-    <section aria-label="Conti">
+    <section className="td-accounts-sec" aria-label="Conti">
       <div className="ui-section-head" style={{ margin: '0 var(--page-x)' }}>
         <h2 className="t-footnote ui-section-title">Conti</h2>
         <SectionLink label="Tutti" onClick={() => nav.push('/more/accounts')} />
@@ -188,10 +188,10 @@ function Accounts() {
         {data.map(a => (
           <Card key={a.id} className="td-acc" onClick={() => nav.push('/more/accounts')} aria-label={`${a.name}, ${formatMoney(a.balance, { currency: a.currency })}`}>
             <IconTile icon={a.icon || 'Wallet'} color={a.kind === 'investment' ? 'purple' : 'blue'} seed={a.name} />
-            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <span className="td-acc-info">
               <span className="t-footnote t-label-2 td-acc-name">{a.name}</span>
-              <Money className="t-headline" value={a.balance} currency={a.currency} trim />
-                          </span>
+              <Money className="t-headline td-acc-bal" value={a.balance} currency={a.currency} trim />
+            </span>
           </Card>
         ))}
       </div>
@@ -297,15 +297,23 @@ function Loans() {
 /* ---------- Screen ---------- */
 export default function Today() {
   const [period, setPeriod] = useState<Period>('month');
+  const isDesktop = useIsDesktop();
   const online = useOnline();
   const refresh = useRefreshAll();
   const dash = useSummary(period);
   const accounts = useAccounts();
   const failed = dash.isError && accounts.isError && !dash.data && !accounts.data;
 
+  const segControl = <Segmented aria-label="Periodo" value={period} onChange={v => { haptic('selection'); setPeriod(v); }} options={PERIODS} />;
+
   return (
     <Page onRefresh={async () => { await refresh(); }}>
-      <NavBar title="Oggi" subtitle={todayLabel()} trailing={<SyncIndicator />} />
+      <NavBar title="Oggi" subtitle={todayLabel()} trailing={isDesktop ? (
+        <div className="td-nav-trail">
+          <div className="td-nav-seg">{segControl}</div>
+          <SyncIndicator />
+        </div>
+      ) : <SyncIndicator />} />
       <div className="td-root">
         {!online && <Banner className="td-banner" tone="warning" title="Sei offline" icon="WifiOff" />}
         {failed ? (
@@ -315,16 +323,28 @@ export default function Today() {
           </div>
         ) : (
           <>
-            <div className="td-seg"><Segmented aria-label="Periodo" value={period} onChange={v => { haptic('selection'); setPeriod(v); }} options={PERIODS} /></div>
-            <Hero period={period} />
-            {period === 'month' && <PaceCard />}
-            <div className="td-gap" />
-            <ReviewCard />
-            <Upcoming />
-            <Accounts />
-            <Recent />
-            <Categories period={period} />
-            <Loans />
+            {!isDesktop && <div className="td-seg">{segControl}</div>}
+            <div className="td-grid-top">
+              <div className="td-main-top">
+                <Hero period={period} />
+              </div>
+              <div className="td-rail-top">
+                {period === 'month' && <PaceCard />}
+                <div className="td-gap" />
+                <ReviewCard />
+                <Accounts />
+              </div>
+            </div>
+            <div className="td-grid-bottom">
+              <div className="td-main-bottom">
+                <Recent />
+              </div>
+              <div className="td-rail-bottom">
+                <Categories period={period} />
+                <Upcoming />
+                <Loans />
+              </div>
+            </div>
           </>
         )}
       </div>

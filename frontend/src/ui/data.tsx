@@ -123,9 +123,10 @@ export function LineChart({ values, labels, height = 160, tone: t = 'accent', fo
         {idx != null && <><span className="t-headline tabular">{format(values[idx])}</span>{labels?.[idx] && <span className="t-label-2"> · {labels[idx]}</span>}</>}
       </div>
       <div ref={ref} className="ui-linechart-area" style={{ height, touchAction: 'pan-y' }} role="img" aria-label={summary}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); at(e.clientX); }}
-        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') at(e.clientX); }}
-        onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
+        onPointerDown={(e) => { if (e.pointerType !== 'mouse') e.currentTarget.setPointerCapture(e.pointerId); at(e.clientX); }}
+        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch' || e.pointerType === 'mouse') at(e.clientX); }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') end(); }}
+        onPointerUp={(e) => { if (e.pointerType !== 'mouse') end(); }} onPointerCancel={end} onLostPointerCapture={end}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" aria-hidden>
           <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity=".22" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient></defs>
           {area && <path d={area} fill={`url(#${id})`} />}
@@ -167,8 +168,13 @@ export function BarChart({ data, height = 140, tone: t = 'accent', format = (v) 
       </div>
       <div className="ui-bars" style={{ height }} role="img" aria-label={summary}>
         {data.map((d, i) => (
-          <button key={i} type="button" className="ui-bar-col" tabIndex={-1} aria-hidden
-            onPointerDown={() => { setSel(i); onSelect?.(i); }} onPointerUp={() => { setSel(null); onSelect?.(null); }} onPointerLeave={() => { if (sel === i) { setSel(null); onSelect?.(null); } }}>
+          <button key={i} type="button" className="ui-bar-col" aria-label={`${d.label}: ${format(d.value)}`}
+            onPointerDown={() => { setSel(i); onSelect?.(i); }}
+            onPointerEnter={(e) => { if (e.pointerType === 'mouse') { setSel(i); onSelect?.(i); } }}
+            onPointerUp={(e) => { if (e.pointerType !== 'mouse') { setSel(null); onSelect?.(null); } }}
+            onPointerLeave={() => { if (sel === i) { setSel(null); onSelect?.(null); } }}
+            onFocus={() => { setSel(i); onSelect?.(i); }}
+            onBlur={() => { setSel(null); onSelect?.(null); }}>
             <span className="ui-bar" style={{ height: `${Math.max(2, (Math.abs(finite(d.value)) / max) * 100)}%`, background: d.color ? tone(d.color) : tone(t), opacity: active == null || active === i ? 1 : 0.35 }} />
           </button>
         ))}
@@ -184,12 +190,17 @@ export function BarChart({ data, height = 140, tone: t = 'accent', format = (v) 
 export interface Slice { label: string; value: number; color?: string }
 const colorOf = (s: Slice, i: number) => s.color ?? seriesColor(i);
 
-function Legend({ slices, total, format }: { slices: Slice[]; total: number; format?: (v: number) => string }) {
+function Legend({ slices, total, format, active, onHover }: { slices: Slice[]; total: number; format?: (v: number) => string; active?: number | null; onHover?: (i: number | null) => void }) {
   return (
     <ul className="ui-legend t-footnote">
       {slices.map((s, i) => (
-        <li key={i}><span className="ui-legend-dot" style={{ background: colorOf(s, i) }} /><span className="t-truncate">{s.label}</span>
-          <span className="t-label-2 tabular ui-legend-v">{format ? format(s.value) : formatPercent(total ? s.value / total : 0)}</span></li>
+        <li key={i}
+          style={{ opacity: active == null || active === i ? 1 : 0.45, transition: 'opacity var(--dur-1)' }}
+          onPointerEnter={(e) => { if (e.pointerType === 'mouse') onHover?.(i); }}
+          onPointerLeave={() => onHover?.(null)}>
+          <span className="ui-legend-dot" style={{ background: colorOf(s, i) }} /><span className="t-truncate">{s.label}</span>
+          <span className="t-label-2 tabular ui-legend-v">{format ? format(s.value) : formatPercent(total ? s.value / total : 0)}</span>
+        </li>
       ))}
     </ul>
   );
@@ -206,11 +217,13 @@ export interface DonutChartProps {
   'aria-label'?: string;
 }
 export function DonutChart({ slices, size = 168, thickness = 18, children, legend, format, ...a }: DonutChartProps) {
+  const [hov, setHov] = useState<number | null>(null);
   const data = slices.filter(s => s.value > 0);
   const total = data.reduce((n, s) => n + s.value, 0);
   const r = (size - thickness) / 2, gap = data.length > 1 ? 1.2 : 0;
   let acc = 0;
   const summary = a['aria-label'] ?? `Ripartizione: ${data.slice(0, 5).map(s => `${s.label} ${formatPercent(total ? s.value / total : 0)}`).join(', ')}`;
+  const hovered = hov != null ? data[hov] : null;
   return (
     <div className="ui-donut-wrap">
       <div className="ui-donut" style={{ width: size, height: size }} role="img" aria-label={summary}>
@@ -218,14 +231,28 @@ export function DonutChart({ slices, size = 168, thickness = 18, children, legen
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--fill-3)" strokeWidth={thickness} />
           {data.map((s, i) => {
             const pct = (s.value / total) * 100;
-            const el = <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={colorOf(s, i)} strokeWidth={thickness} pathLength={100}
-              strokeDasharray={`${Math.max(0.1, pct - gap)} ${100 - Math.max(0.1, pct - gap)}`} strokeDashoffset={-acc} transform={`rotate(-90 ${size / 2} ${size / 2})`} />;
+            const on = hov === i;
+            const el = <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={colorOf(s, i)} strokeWidth={on ? thickness + 3 : thickness} pathLength={100}
+              strokeDasharray={`${Math.max(0.1, pct - gap)} ${100 - Math.max(0.1, pct - gap)}`} strokeDashoffset={-acc} transform={`rotate(-90 ${size / 2} ${size / 2})`}
+              style={{ opacity: hov == null || on ? 1 : 0.35, transition: 'opacity var(--dur-1), stroke-width var(--dur-1)', cursor: 'pointer', pointerEvents: 'stroke' }}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHov(i); }}
+              onPointerLeave={() => setHov(null)} />;
             acc += pct; return el;
           })}
         </svg>
-        {children && <div className="ui-donut-c">{children}</div>}
+        {(hovered || children) && (
+          <div className="ui-donut-c" style={{ pointerEvents: 'none' }}>
+            {hovered ? (
+              <>
+                <span className="t-caption t-label-2 t-truncate" style={{ maxWidth: '100%' }}>{hovered.label}</span>
+                <span className="t-headline tabular">{format ? format(hovered.value) : formatPercent(total ? hovered.value / total : 0)}</span>
+                {format && <span className="t-caption2 t-label-2 tabular">{formatPercent(total ? hovered.value / total : 0)}</span>}
+              </>
+            ) : children}
+          </div>
+        )}
       </div>
-      {legend && <Legend slices={data} total={total} format={format} />}
+      {legend && <Legend slices={data} total={total} format={format} active={hov} onHover={setHov} />}
     </div>
   );
 }

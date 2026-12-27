@@ -100,10 +100,11 @@ export function installKeyboard() {
     root.style.setProperty('--acc-h', field ? '44px' : '0px');
     root.classList.toggle('kb-open', open);
     const s = state.get();
-    if (s.open !== open || s.height !== kb || s.field !== field) state.set({ open, height: open ? kb : 0, field });
+    const resized = s.open !== open || s.height !== kb;
+    if (resized || s.field !== field) state.set({ open, height: open ? kb : 0, field });
     if (top || window.scrollY) window.scrollTo(0, 0);
     // keyboard (re)sized under a focused field: keep it above the keyboard/footer
-    if (open && isTextField(document.activeElement)) scrollFocusedIntoView(document.activeElement as HTMLElement);
+    if (open && resized && isTextField(document.activeElement)) scrollFocusedIntoView(document.activeElement as HTMLElement);
   };
   const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
 

@@ -1,9 +1,9 @@
 /**
  * Splash screen controller. The markup/CSS live inline in index.html (#splash) so it paints before any JS.
  * Call hideSplash() once the first real data is ready. Idempotent; the node is removed after the fade-out.
- * Fallback: auto-hides 3s after navigation start even if nobody calls it.
+ * Fallback: auto-hides 1.5s after navigation start even if nobody calls it.
  */
-const FADE_MS = 260;
+const FADE_MS = 120;
 let hiding = false;
 
 export function hideSplash(): void {
@@ -16,7 +16,7 @@ export function hideSplash(): void {
   const remove = () => { if (removed) return; removed = true; el.remove(); document.documentElement.classList.remove('has-splash'); };
   el.classList.add('is-hiding');
   el.addEventListener('transitionend', remove, { once: true });
-  window.setTimeout(remove, reduce ? 60 : FADE_MS + 140); // safety net if transitionend never fires
+  window.setTimeout(remove, reduce ? 60 : FADE_MS + 80); // safety net if transitionend never fires
 }
 
 export function isSplashVisible(): boolean {
@@ -25,5 +25,5 @@ export function isSplashVisible(): boolean {
 
 if (typeof window !== 'undefined') {
   const elapsed = typeof performance !== 'undefined' ? performance.now() : 0;
-  window.setTimeout(hideSplash, Math.max(0, 3000 - elapsed));
+  window.setTimeout(hideSplash, Math.max(0, 1500 - elapsed));
 }

@@ -41,7 +41,7 @@ export function CategoryPickerSheet({ type, selectedId, onPick, title = 'Categor
     </button>
   );
   return (
-    <Sheet detent="medium" title={title} noScroll leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}>
+    <Sheet detent="medium" title={title} noScroll>
       <div className="mv-pick-head"><SearchField value={q} onChange={setQ} placeholder="Cerca categoria" /></div>
       <div className="mv-pick-scroll">
         {isLoading ? <div className="mv-cat-grid">{Array.from({ length: 12 }, (_, i) => <Skeleton key={i} height={74} radius={14} />)}</div>
@@ -76,7 +76,7 @@ export function AccountPickerSheet({ selectedId, excludeId, title = 'Conto', onP
       onClick={() => { haptic('selection'); onPick(a); dismiss(); }} />
   );
   return (
-    <Sheet detent="auto" title={title} leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}>
+    <Sheet detent="auto" title={title}>
       <div className="mv-pad">
         {isLoading ? <SkeletonRows count={3} /> : list.length === 0 ? <EmptyState icon="Wallet" title="Nessun conto" />
           : <>
@@ -110,7 +110,7 @@ export function MultiPickSheet({ title, items, selected, onDone, search = true, 
     try { const it = await onCreate(q.trim()); if (it) { setExtra((e) => [...e, it]); setSel((s) => [...s, it.id]); setQ(''); } } finally { setBusy(false); }
   };
   return (
-    <Sheet detent="medium" title={title} noScroll leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}
+    <Sheet detent="medium" title={title} noScroll
       trailing={<Button variant="plain" size="medium" onClick={() => { onDone(sel); dismiss(); }}>Fine{sel.length ? ` (${sel.length})` : ''}</Button>}>
       {search && <div className="mv-pick-head"><SearchField value={q} onChange={setQ} placeholder={onCreate ? 'Cerca o crea' : 'Cerca'} onSubmit={() => canCreate && create()} /></div>}
       <div className="mv-pick-scroll">
@@ -174,7 +174,7 @@ export function BulkTagSheet({ moves, onApplied }: { moves: Move[]; onApplied?: 
     } catch (e) { toast.error(errMsg(e, 'Serve connessione per modificare i tag')); } finally { setBusy(false); }
   };
   return (
-    <Sheet detent="medium" title={`Tag · ${moves.length} movimenti`} leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}
+    <Sheet detent="medium" title={`Tag · ${moves.length} movimenti`}
       footer={<Button fullWidth loading={busy} disabled={!add.length && !remove.length} onClick={apply}>Applica</Button>}>
       <div className="mv-pad">
         {isLoading ? <SkeletonRows count={4} leading={false} /> : tags.length === 0 ? <EmptyState icon="Tag" title="Nessun tag" /> : (
@@ -200,7 +200,7 @@ export function CurrencyPickerSheet({ selected, onPick }: { selected: string; on
   const shown = list.filter((c) => c.toLowerCase().includes(q.trim().toLowerCase()));
   const name = (c: string) => { try { return new Intl.DisplayNames('it', { type: 'currency' }).of(c) ?? ''; } catch { return ''; } };
   return (
-    <Sheet detent="medium" title="Valuta" noScroll leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}>
+    <Sheet detent="medium" title="Valuta" noScroll>
       <div className="mv-pick-head"><SearchField value={q} onChange={setQ} placeholder="Cerca valuta" /></div>
       <div className="mv-pick-scroll"><div className="mv-pad"><Section>{shown.map((c) => (
         <Row key={c} title={c} subtitle={name(c)} accessory={c === selected ? 'check' : undefined} onClick={() => { haptic('selection'); onPick(c); dismiss(); }} />

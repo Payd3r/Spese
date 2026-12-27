@@ -134,6 +134,31 @@ export function switchTab(tab: TabId) {
   replaceUrl(top(tab).path);
 }
 
+/** Direct sidebar navigation: lands cleanly on the target screen without piling up deep back stacks. */
+export function goSidebar(full: string) {
+  const tab = tabOf(full);
+  if (isRoot(full, tab)) {
+    switchTab(tab);
+    popToRoot(tab);
+    return;
+  }
+  const s = navStore.get();
+  const root = s.stacks[tab][0] ?? mk(TAB_ROOT[tab]);
+  const old = s.stacks[tab];
+  if (old.length > 1 && old[old.length - 1].path === full && s.active === tab) {
+    scrollTopOf(tab);
+    return;
+  }
+  for (let i = old.length - 1; i >= 1; i--) if (hasLayerKey.delete(old[i].key)) popLayer(old[i].key);
+  const e = mk(full, undefined, false);
+  navStore.set({
+    active: tab,
+    visited: s.visited.includes(tab) ? s.visited : [...s.visited, tab],
+    stacks: { ...s.stacks, [tab]: [root, e] },
+  });
+  replaceUrl(full);
+}
+
 export function currentPath() { const s = navStore.get(); return top(s.active)?.path ?? '/'; }
 
 /* ------------------------------------------------------------------ hooks */

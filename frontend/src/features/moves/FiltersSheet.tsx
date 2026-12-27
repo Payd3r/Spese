@@ -35,7 +35,7 @@ export function FiltersSheet() {
   const visibleCats = cats.filter((c) => c.name !== 'Trasferimento');
 
   return (
-    <Sheet detent="large" title="Filtri" leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}
+    <Sheet detent="large" title="Filtri"
       trailing={<Button variant="plain" size="medium" onClick={reset}>Azzera</Button>}
       footer={<Button fullWidth onClick={apply}>Applica</Button>}>
       <div className="mv-pad mv-filters">

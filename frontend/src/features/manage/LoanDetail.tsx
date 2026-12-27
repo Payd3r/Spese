@@ -14,9 +14,9 @@ export default function LoanDetail() {
   const { data: loan, isLoading, error, refetch } = useLoanDetail(id);
   const back = { label: 'Prestiti', onClick: () => nav.pop() };
 
-  if (isLoading) return <Page><NavBar title="Prestito" large={false} back={back} /><div className="mg-pad"><Skeleton height={120} radius={14} /><Skeleton height={180} radius={14} /></div></Page>;
+  if (isLoading) return <Page className="mg-page"><NavBar title="Prestito" large={false} back={back} /><div className="mg-pad"><Skeleton height={120} radius={14} /><Skeleton height={180} radius={14} /></div></Page>;
   if (!loan) return (
-    <Page><NavBar title="Prestito" large={false} back={back} />
+    <Page className="mg-page"><NavBar title="Prestito" large={false} back={back} />
       <div className="mg-pad"><Banner tone="negative" title="Prestito non disponibile" message={errMsg(error, 'Non trovato')} action={<Button size="small" variant="tinted" onClick={() => refetch()}>Riprova</Button>} /></div>
     </Page>
   );
@@ -46,7 +46,7 @@ export default function LoanDetail() {
   };
 
   return (
-    <Page onRefresh={() => refreshAll(qc)}>
+    <Page className="mg-page" onRefresh={() => refreshAll(qc)}>
       <NavBar title={loanTitle(loan)} large={false} back={back} />
       <div className="mg-pad">
         <div className="mg-hero">

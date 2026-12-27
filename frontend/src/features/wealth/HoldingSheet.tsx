@@ -43,7 +43,6 @@ function HoldingSheet({ holding }: { holding: Holding }) {
     <Sheet
       detent="large"
       title={holding.ticker}
-      leading={<Button variant="plain" size="small" onClick={dismiss}>Annulla</Button>}
       footer={<Button fullWidth loading={busy} disabled={!valid || !dirty} onClick={save}>Salva</Button>}
       onDismissAttempt={() => (dirty && !busy ? confirmDiscard() : true)}
     >

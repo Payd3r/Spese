@@ -106,7 +106,7 @@ export default function Banks() {
   };
 
   return (
-    <SubPage title="Banche" onRefresh={reload}>
+    <SubPage title="Banche" onRefresh={reload} hideBackOnDesktop>
       <LoadState loading={loading} error={data ? null : error} onRetry={reload} />
       {data && (
         <>

@@ -68,7 +68,7 @@
 .mv-foot { display: flex; gap: 10px; }
 .mv-foot > .ui-btn { flex: 1; min-width: 0; }
 .mv-pick-head { padding: 2px 16px 8px; flex: none; }
-.mv-pick-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(var(--sab) + 12px); }
+.mv-pick-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: max(12px, calc(var(--sab) - var(--sheet-m) + 12px)); }
 .mv-pick-h { padding: 8px 20px 6px; text-transform: uppercase; letter-spacing: .02em; }
 .mv-cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 12px 10px; }
 .mv-cat { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px 8px; border-radius: 14px; min-height: 76px; color: var(--label); }
@@ -105,3 +105,153 @@
 .nv-sheet .ui-input input:focus, .nv-sheet .ui-input textarea:focus, .mv-page .ui-search input:focus { outline: none; }
 .mv-day-skel { display: flex; justify-content: space-between; padding: 8px 16px 6px; }
 .mv-day-list .ui-list { background: none; }
+
+/* desktop-only elements hidden on mobile */
+.mv-row-dt-col, .mv-row-dt-actions { display: none; }
+.mv-toolbar, .mv-detail-grid, .mv-detail-left, .mv-detail-right { display: contents; }
+
+@media (min-width: 1024px) {
+  .mv-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 0 14px;
+    flex-wrap: wrap;
+  }
+  .mv-chips { padding: 0; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; overflow: visible; align-items: center; }
+  .mv-chips.is-active { padding-top: 0; padding-bottom: 12px; }
+  .mv-toolbar-search { flex: 0 1 320px; min-width: 240px; }
+  .mv-toolbar-search .ui-search-cancel { display: none; }
+  .mv-banner { margin: 0 0 14px; }
+  .mv-review-card { width: 100%; margin: 0 0 16px; border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent); border-radius: var(--r-md); padding: 10px 14px; }
+  .mv-review-card:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+
+  .mv-groups, .mv-flat, .mv-section { padding: 0; margin: 0; }
+  .mv-day { margin-bottom: 20px; }
+  .mv-day-head {
+    top: calc(var(--navbar-h) - 1px);
+    margin: 0;
+    padding: 10px 18px 6px;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .mv-day-list {
+    border: var(--dt-card-border);
+    border-radius: var(--r-md);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, light-dark(.03, .18));
+    margin-top: 4px;
+  }
+
+  /* Aligned desktop ledger rows + hover quick actions */
+  .mv-row::after { left: 66px; }
+  .mv-row-btn {
+    min-height: 54px;
+    padding: 8px 18px;
+    display: grid;
+    grid-template-columns: auto 36px minmax(0, 1.8fr) minmax(120px, .8fr) minmax(140px, 1fr) minmax(112px, auto);
+    align-items: center;
+    gap: 14px;
+  }
+  .mv-row-btn:has(.mv-check:not(.is-shown)) {
+    grid-template-columns: 36px minmax(0, 1.8fr) minmax(120px, .8fr) minmax(140px, 1fr) minmax(112px, auto);
+  }
+  .mv-row-btn .mv-check:not(.is-shown) { display: none; }
+  .mv-row-main > .t-footnote { display: none; }
+  .mv-row-dt-col { display: block; min-width: 0; }
+  .mv-row-amt { max-width: none; justify-self: end; min-width: 96px; }
+  .mv-row-btn:hover { background: color-mix(in srgb, var(--fill-3) 70%, transparent); }
+
+  .mv-row-dt-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    position: absolute;
+    right: 136px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-1);
+    background: var(--surface-2);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid color-mix(in srgb, var(--separator) 72%, transparent);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, light-dark(.10, .42));
+  }
+  .mv-row:hover .mv-row-dt-actions,
+  .mv-row:focus-within .mv-row-dt-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .mv-dt-act {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    color: var(--label-2);
+    transition: background var(--dur-1), color var(--dur-1);
+  }
+  .mv-dt-act:hover { background: var(--fill-2); color: var(--label); }
+  .mv-dt-act.is-danger:hover { background: color-mix(in srgb, var(--negative) 16%, transparent); color: var(--negative); }
+
+  /* Centered bulk bar within main workspace (.nv-screen is already offset by --sidebar-w) */
+  .mv-bulk {
+    left: 50%;
+    right: auto;
+    bottom: 24px;
+    width: min(460px, calc(100% - 48px));
+    padding: 6px 10px;
+    border-radius: 14px;
+    background: light-dark(#FFFFFF, #1E1E22);
+    border: 1px solid color-mix(in srgb, var(--separator) 72%, transparent);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, light-dark(.16, .56));
+    transform: translate3d(-50%, 160%, 0);
+  }
+  .mv-bulk.is-on { transform: translate3d(-50%, 0, 0); }
+  .mv-bulk-btn { min-height: 44px; flex-direction: row; gap: 6px; border-radius: 10px; font-weight: 500; }
+  .mv-bulk-btn:hover:not(:disabled) { background: var(--fill-3); }
+
+  /* Detail view: 2-column layout */
+  .mv-detail-page { --dt-max-w: 1080px; }
+  .mv-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    padding-top: 12px;
+  }
+  .mv-detail-left {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: calc(var(--navbar-h) + 16px);
+  }
+  .mv-detail-left .ui-banner { flex-wrap: wrap; gap: 12px; }
+  .mv-detail-left .mv-banner-actions { width: 100%; }
+  .mv-detail-left .mv-banner-actions .ui-btn { flex: 1; }
+  .mv-detail-right { display: flex; flex-direction: column; min-width: 0; }
+  .mv-detail-hero {
+    padding: 32px 24px;
+    background: var(--surface);
+    border: var(--dt-card-border);
+    border-radius: var(--r-lg);
+  }
+  .mv-meta { text-align: left; padding: 0 4px 12px; }
+
+  /* Review view: 2-column card grid */
+  .mv-review-list {
+    padding: 8px 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    gap: 16px;
+  }
+  .mv-review-list .mv-swipe {
+    border: var(--dt-card-border);
+    border-radius: var(--r-lg);
+  }
+  .mv-rev-card { height: 100%; justify-content: space-between; }
+}

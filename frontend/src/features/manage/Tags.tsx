@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNav, useLongPressMenu, presentSheet, useSheetControls, confirmDestructive, toast, haptic } from '@/app';
+import { useNav, useLongPressMenu, useIsDesktop, presentSheet, useSheetControls, confirmDestructive, toast, haptic } from '@/app';
 import { Page, NavBar, Section, Row, IconTile, IconButton, SkeletonRows, EmptyState, Banner, Button, TextField } from '@/ui';
 import { api, isFullyOnline } from '@/lib/api';
 import { FormSheet, OfflineNotice } from './kit';
@@ -51,17 +51,18 @@ function TagRow({ t, all }: { t: Tag; all: Tag[] }) {
 
 export default function Tags() {
   const nav = useNav();
+  const isDesktop = useIsDesktop();
   const qc = useQueryClient();
   const { data, isLoading, error, refetch } = useTags();
   const add = () => { haptic('light'); presentSheet(<TagFormSheet existing={data || []} />); };
   return (
-    <Page onRefresh={() => refreshAll(qc)}>
-      <NavBar title="Tag" back={{ label: 'Altro', onClick: () => nav.pop() }} trailing={<IconButton icon="Plus" label="Nuovo tag" onClick={add} />} />
+    <Page className="mg-page" onRefresh={() => refreshAll(qc)}>
+      <NavBar title="Tag" back={isDesktop ? undefined : { label: 'Altro', onClick: () => nav.pop() }} trailing={<IconButton icon="Plus" label="Nuovo tag" onClick={add} />} />
       <div className="mg-pad">
         {isLoading && <SkeletonRows count={4} />}
         {error && !data && <Banner tone="negative" title="Impossibile caricare i tag" message={errMsg(error)} action={<Button size="small" variant="tinted" onClick={() => refetch()}>Riprova</Button>} />}
         {data && data.length === 0 && <EmptyState icon="Hash" title="Nessun tag" action={<Button onClick={add}>Nuovo tag</Button>} />}
-        {data && data.length > 0 && <Section>{data.map((t) => <TagRow key={t.id} t={t} all={data} />)}</Section>}
+        {data && data.length > 0 && <Section className="mg-grid-list">{data.map((t) => <TagRow key={t.id} t={t} all={data} />)}</Section>}
       </div>
     </Page>
   );

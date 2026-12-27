@@ -59,11 +59,12 @@ export function SpendChart({ cur, prev, slots, label, prevName = 'Mese scorso', 
           </>
         )}
       </div>
-      <div ref={ref} className="ui-linechart-area" style={{ height, touchAction: 'pan-y' }} role="img"
+      <div ref={ref} className="ui-linechart-area td-chart-area" style={{ height, touchAction: 'pan-y' }} role="img"
         aria-label={`Spesa cumulata: ${fmt(cur[last] ?? 0)} al giorno ${last + 1}${pv != null ? `, ${prevName.toLowerCase()} ${fmt(prev![Math.min(last, prev!.length - 1)])}` : ''}`}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); at(e.clientX); }}
-        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') at(e.clientX); }}
-        onPointerUp={() => setIdx(null)} onPointerCancel={() => setIdx(null)} onLostPointerCapture={() => setIdx(null)}>
+        onPointerDown={(e) => { if (e.pointerType !== 'mouse') e.currentTarget.setPointerCapture(e.pointerId); at(e.clientX); }}
+        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch' || e.pointerType === 'mouse') at(e.clientX); }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setIdx(null); }}
+        onPointerUp={(e) => { if (e.pointerType !== 'mouse') setIdx(null); }} onPointerCancel={() => setIdx(null)} onLostPointerCapture={() => setIdx(null)}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" aria-hidden>
           <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--accent)" stopOpacity=".24" /><stop offset="1" stopColor="var(--accent)" stopOpacity="0" /></linearGradient></defs>
           <line x1="0" x2="100" y1="99.5" y2="99.5" stroke="var(--separator)" strokeWidth="1" vectorEffect="non-scaling-stroke" />

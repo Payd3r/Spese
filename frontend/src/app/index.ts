@@ -6,4 +6,5 @@ export { openSyncSheet } from './sheets/SyncSheet';
 export { openInstallSheet, isStandalone, isIOS } from './sheets/InstallSheet';
 export { usePwaUpdate, checkForUpdate, openUpdateSheet, APP_VERSION, APP_BUILD } from './pwa';
 export { SyncIndicator } from './SyncIndicator';
+export { useIsDesktop, isDesktopViewport } from './useIsDesktop';
 export * from '@/native';

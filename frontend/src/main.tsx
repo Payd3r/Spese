@@ -6,6 +6,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './ui/ui.css';
 import './native/native.css';
+import './styles/desktop.css';
 import { installTheme } from './native/theme';
 import { installGestures } from './native/gestures';
 import { installHistory } from './native/history';

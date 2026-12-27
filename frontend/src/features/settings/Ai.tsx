@@ -35,7 +35,7 @@ export default function Ai() {
   const lb = lookback ?? data?.lookback ?? '30';
 
   return (
-    <SubPage title="Intelligenza artificiale" onRefresh={reload}>
+    <SubPage title="Intelligenza artificiale" onRefresh={reload} hideBackOnDesktop>
       <LoadState loading={loading} error={data ? null : error} onRetry={reload} />
       {s && (
         <>

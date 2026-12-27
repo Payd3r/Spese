@@ -32,7 +32,7 @@ function CorrectSheet({ item, onDone }: { item: ReviewItem; onDone: (id: number)
     } catch (e) { toast.error(errMsg(e, 'Impossibile salvare la correzione')); setBusy(false); }
   };
   return (
-    <Sheet detent="large" title="Correggi" leading={<Button variant="plain" size="medium" onClick={dismiss}>Annulla</Button>}
+    <Sheet detent="large" title="Correggi"
       footer={<Button fullWidth loading={busy} onClick={save} onPointerDown={(e) => e.preventDefault()}>Salva e conferma</Button>}>
       <div className="mv-form">
         <TextField value={title} onChange={setTitle} placeholder="Titolo" enterKeyHint="done" autoCapitalize="sentences" clearable onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); blurActive(); } }} />

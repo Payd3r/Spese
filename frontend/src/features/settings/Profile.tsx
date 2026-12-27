@@ -45,7 +45,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <SubPage title="Profilo">
+    <SubPage title="Profilo" hideBackOnDesktop>
       <Stack align="center" gap={8} style={{ padding: '8px 0 16px' }}>
         <button type="button" className="pressable" onClick={changePhoto} aria-label="Cambia foto profilo" style={{ borderRadius: '50%' }}><Avatar name={name || email} size={84} src={photo} /></button>
         <button type="button" className="nv-link-btn" onClick={changePhoto}>{photo ? 'Cambia foto' : 'Aggiungi foto'}</button>

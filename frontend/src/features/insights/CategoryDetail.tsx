@@ -45,7 +45,7 @@ export default function CategoryDetail({ params, query }: { params: Record<strin
   }, [list, months, sum.data, type]);
 
   return (
-    <Page onRefresh={() => qc.refetchQueries({ queryKey: ['insights'] })} aria-label={`Dettaglio ${name}`}>
+    <Page className="ins-cat-page" onRefresh={() => qc.refetchQueries({ queryKey: ['insights'] })} aria-label={`Dettaglio ${name}`}>
         <NavBar title={name} large={false} back={{ label: 'Analisi', onClick: () => nav.pop() }} />
         {!online && <div className="ins-pad" style={{ margin: '12px 0' }}><OfflineNote /></div>}
         {txq.isLoading ? (
@@ -55,7 +55,7 @@ export default function CategoryDetail({ params, query }: { params: Record<strin
         ) : list.length === 0 ? (
           <div className="ins-pad" style={{ paddingTop: 12 }}><Card><EmptyState icon="BarChart3" title="Nessun movimento" /></Card></div>
         ) : (
-          <>
+          <div className="ins-cat-detail">
             <div style={{ paddingTop: 12 }}>
               <Section2 title="Ultimi 12 mesi">
                 <Card>
@@ -71,16 +71,18 @@ export default function CategoryDetail({ params, query }: { params: Record<strin
                 </Card>
               </Section2>
             </div>
-            <Section title="Movimenti principali">
-              {calc.top.map((t) => (
-                <Row key={t.id} title={t.title} subtitle={formatDate(dayKey(t) + 'T12:00:00', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  value={<Money value={t.amount} currency={t.accountCurrency} />} accessory="chevron" onClick={() => nav.push(`/moves/${t.id}`)} />
-              ))}
-            </Section>
-            <div className="ins-pad" style={{ marginBottom: 24 }}>
-              <Button variant="tinted" fullWidth onClick={() => openMoves({ categoryId: id, startDate: start, endDate: end, type })}>Vedi tutti i movimenti</Button>
+            <div>
+              <Section title="Movimenti principali">
+                {calc.top.map((t) => (
+                  <Row key={t.id} title={t.title} subtitle={formatDate(dayKey(t) + 'T12:00:00', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    value={<Money value={t.amount} currency={t.accountCurrency} />} accessory="chevron" onClick={() => nav.push(`/moves/${t.id}`)} />
+                ))}
+              </Section>
+              <div className="ins-pad" style={{ marginBottom: 24 }}>
+                <Button variant="tinted" fullWidth onClick={() => openMoves({ categoryId: id, startDate: start, endDate: end, type })}>Vedi tutti i movimenti</Button>
+              </div>
             </div>
-          </>
+          </div>
         )}
     </Page>
   );

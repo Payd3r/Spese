@@ -1,6 +1,6 @@
 import './wealth.css';
 import { useMemo, useState } from 'react';
-import { useNav, useOnline, useScreenActive, toast, haptic } from '@/app';
+import { useIsDesktop, useNav, useOnline, useScreenActive, toast, haptic } from '@/app';
 import {
   Page, NavBar, Section, Row, Button, IconButton, IconTile, Segmented, Money, Delta, LineChart, DonutChart, Skeleton, SkeletonRows,
   EmptyState, Banner, Badge, formatMoney, formatDate, formatNumber, formatPercent,
@@ -47,7 +47,10 @@ function Hero({ data, history, loadingHistory }: { data: Overview; history: Hist
   return (
     <>
       <section className="wl-hero" aria-label="Patrimonio netto">
-        <div className="t-footnote t-label-2">Patrimonio netto <MetricInfo metric="netWorth" /></div>
+        <div className="wl-hero-head">
+          <span className="t-footnote t-label-2 wl-hero-title">Patrimonio netto</span>
+          <MetricInfo metric="netWorth" />
+        </div>
         <Money hero value={data.netWorth} currency={cur} />
         {span && (
           <div className="wl-deltas">
@@ -94,6 +97,7 @@ function HoldingRow({ h }: { h: Holding }) {
 
 export default function Wealth() {
   const nav = useNav();
+  const isDesktop = useIsDesktop();
   const online = useOnline();
   const active = useScreenActive();
   const invalidate = useInvalidateWealth();
@@ -132,7 +136,15 @@ export default function Wealth() {
 
   return (
     <Page onRefresh={active ? refresh : undefined} aria-label="Patrimonio">
-      <NavBar title="Patrimonio" trailing={<IconButton variant="plain" style={{ color: "var(--label-2)" }} icon="RefreshCw" label="Aggiorna prezzi e Kraken" disabled={syncing} aria-busy={syncing} onClick={sync} className={syncing ? 'is-spinning' : undefined} />} />
+      <NavBar title="Patrimonio" trailing={
+        <div className="wl-nav-trail">
+          {isDesktop && (
+            <IconButton variant="plain" style={{ color: 'var(--label-2)' }} icon="Settings" label="Impostazioni patrimonio"
+              onClick={() => (settings.data ? openWealthSettings(settings.data) : toast('Impostazioni non disponibili'))} />
+          )}
+          <IconButton variant="plain" style={{ color: "var(--label-2)" }} icon="RefreshCw" label="Aggiorna prezzi e Kraken" disabled={syncing} aria-busy={syncing} onClick={sync} className={syncing ? 'is-spinning' : undefined} />
+        </div>
+      } />
       {!online && data && <Banner className="wl-banner" tone="warning" title="Sei offline" />}
       {overview.isError && data && online && <Banner className="wl-banner" tone="warning" title="Dati non aggiornati" />}
 
@@ -146,74 +158,86 @@ export default function Wealth() {
           action={<Button variant="tinted" size="medium" onClick={() => overview.refetch()}>Riprova</Button>} />
       ) : data && (
         <>
-          <Hero data={data} history={history.data ?? []} loadingHistory={history.isLoading} />
-
-          <Section title="Composizione" list={false}>
-            <div className="ui-card is-padded wl-donut">
-              {composition.some((s) => s.value > 0) ? (
-                <DonutChart slices={composition} legend format={(v) => formatMoney(v, { currency: cur, trim: true })} size={150}>
-                  <div className="wl-donut-c"><span className="t-caption t-label-2">Totale</span><Money value={data.netWorth} currency={cur} trim className="t-headline" /></div>
-                </DonutChart>
-              ) : <span className="t-subhead t-label-2">Nessun dato</span>}
+          <div className="wl-grid-top">
+            <div className="wl-hero-card">
+              <Hero data={data} history={history.data ?? []} loadingHistory={history.isLoading} />
             </div>
-          </Section>
 
-          <Section title="Investimenti" action={<MetricInfo metric="investments" />}>
-            {data.holdings.length === 0
-              ? <Row title="Nessuna posizione" />
-              : data.holdings.map((h) => <HoldingRow key={h.id} h={h} />)}
-            {data.holdings.length > 0 && <Row title="ETF" value={<Money value={data.fineco.etfValue} currency={cur} style={LABEL} />} />}
-            {(data.fineco.cashResidual > 0 || data.fineco.unallocated > 0) && (
-              <Row title="Liquidità residua e non allocato" value={<Money value={data.fineco.cashResidual + data.fineco.unallocated} currency={cur} style={LABEL} />} />
-            )}
-            <Row title="Totale investimenti" value={<Money value={data.fineco.value} currency={cur} style={LABEL} />} subtitle={`Versato ${formatMoney(data.fineco.netInvested, { currency: cur, trim: true })}`}>
-              <span className="t-footnote">
-                {data.fineco.netInvested > 0 && <Delta value={data.fineco.pnl / data.fineco.netInvested} />} <Money value={data.fineco.pnl} currency={cur} sign="always" colored className="t-footnote" />
-              </span>
-            </Row>
-          </Section>
-
-          <Section title="Conti di liquidità" action={<MetricInfo metric="liquidity" />}>
-            {accounts.isLoading ? <SkeletonRows count={2} />
-              : liquidity.length === 0 ? <Row title="Nessun conto" />
-              : liquidity.map((a) => (
-                <Row key={a.id} leading={<IconTile icon={a.icon || 'Landmark'} seed={a.name} />} title={a.name} accessory="chevron"
-                  value={<Money value={a.balance} currency={a.currency} style={LABEL} />} onClick={() => nav.push(`/wealth/account/${a.id}`)} />
-              ))}
-            <Row title="Totale liquidità" value={<Money value={data.liquidity} currency={cur} style={LABEL} />} />
-          </Section>
-
-          {data.receivables > 0 && (
-            <Section title="Prestiti da riavere">
-              <Row leading={<IconTile icon="HandCoins" color="orange" />} title="Da riavere" accessory="chevron"
-                value={<Money value={data.receivables} currency={cur} style={LABEL} />} onClick={() => nav.push('/more/loans')} />
+            <Section title="Composizione" list={false} className="wl-comp-sec">
+              <div className="ui-card is-padded wl-donut">
+                {composition.some((s) => s.value > 0) ? (
+                  <DonutChart slices={composition} legend format={(v) => formatMoney(v, { currency: cur, trim: true })} size={150}>
+                    <div className="wl-donut-c"><span className="t-caption t-label-2">Totale</span><Money value={data.netWorth} currency={cur} trim className="t-headline" /></div>
+                  </DonutChart>
+                ) : <span className="t-subhead t-label-2">Nessun dato</span>}
+              </div>
             </Section>
-          )}
+          </div>
 
-          <Section title="Kraken" list={false}>
-            <div className="ui-card">
-              {data.krakenConfigured ? (
-                <>
-                  <div className="wl-kraken" style={{ paddingTop: 14 }}>
-                    <div><span className="t-caption t-label-2">Equity</span><Money value={data.kraken.value} currency={cur} trim className="t-headline" /></div>
-                    <div><span className="t-caption t-label-2">Versato</span><Money value={data.kraken.netDeposits} currency={cur} trim className="t-headline" /></div>
-                    <div><span className="t-caption t-label-2">P/L</span><Money value={data.kraken.pnl} currency={cur} trim sign="always" colored className="t-headline" /></div>
-                  </div>
-                  <div className="wl-stat">
-                    <span className="t-footnote t-label-2">Fonte: {data.kraken.source.startsWith('error') ? 'errore, ultimo snapshot' : data.kraken.source === 'live' ? 'diretta' : data.kraken.source === 'last_snapshot' ? 'ultimo snapshot' : 'n/d'}</span>
-                    <Button variant="tinted" size="small" loading={syncing} disabled={!online} onClick={sync}>Sincronizza</Button>
-                  </div>
-                </>
-              ) : (
-                <div className="wl-stat"><span className="t-subhead t-label-2">Chiavi API non configurate</span><Badge>Non attivo</Badge></div>
+          <div className="wl-grid-bot">
+            <div className="wl-col-main">
+              <Section title="Investimenti" action={<MetricInfo metric="investments" />}>
+                {data.holdings.length === 0
+                  ? <Row title="Nessuna posizione" />
+                  : data.holdings.map((h) => <HoldingRow key={h.id} h={h} />)}
+                {data.holdings.length > 0 && <Row title="ETF" value={<Money value={data.fineco.etfValue} currency={cur} style={LABEL} />} />}
+                {(data.fineco.cashResidual > 0 || data.fineco.unallocated > 0) && (
+                  <Row title="Liquidità residua e non allocato" value={<Money value={data.fineco.cashResidual + data.fineco.unallocated} currency={cur} style={LABEL} />} />
+                )}
+                <Row title="Totale investimenti" value={<Money value={data.fineco.value} currency={cur} style={LABEL} />} subtitle={`Versato ${formatMoney(data.fineco.netInvested, { currency: cur, trim: true })}`}>
+                  <span className="t-footnote">
+                    {data.fineco.netInvested > 0 && <Delta value={data.fineco.pnl / data.fineco.netInvested} />} <Money value={data.fineco.pnl} currency={cur} sign="always" colored className="t-footnote" />
+                  </span>
+                </Row>
+              </Section>
+            </div>
+
+            <div className="wl-col-side">
+              <Section title="Conti di liquidità" action={<MetricInfo metric="liquidity" />}>
+                {accounts.isLoading ? <SkeletonRows count={2} />
+                  : liquidity.length === 0 ? <Row title="Nessun conto" />
+                  : liquidity.map((a) => (
+                    <Row key={a.id} leading={<IconTile icon={a.icon || 'Landmark'} seed={a.name} />} title={a.name} accessory="chevron"
+                      value={<Money value={a.balance} currency={a.currency} style={LABEL} />} onClick={() => nav.push(`/wealth/account/${a.id}`)} />
+                  ))}
+                <Row title="Totale liquidità" value={<Money value={data.liquidity} currency={cur} style={LABEL} />} />
+              </Section>
+
+              {data.receivables > 0 && (
+                <Section title="Prestiti da riavere">
+                  <Row leading={<IconTile icon="HandCoins" color="orange" />} title="Da riavere" accessory="chevron"
+                    value={<Money value={data.receivables} currency={cur} style={LABEL} />} onClick={() => nav.push('/more/loans')} />
+                </Section>
+              )}
+
+              <Section title="Kraken" list={false}>
+                <div className="ui-card">
+                  {data.krakenConfigured ? (
+                    <>
+                      <div className="wl-kraken" style={{ paddingTop: 14 }}>
+                        <div><span className="t-caption t-label-2">Equity</span><Money value={data.kraken.value} currency={cur} trim className="t-headline" /></div>
+                        <div><span className="t-caption t-label-2">Versato</span><Money value={data.kraken.netDeposits} currency={cur} trim className="t-headline" /></div>
+                        <div><span className="t-caption t-label-2">P/L</span><Money value={data.kraken.pnl} currency={cur} trim sign="always" colored className="t-headline" /></div>
+                      </div>
+                      <div className="wl-stat">
+                        <span className="t-footnote t-label-2">Fonte: {data.kraken.source.startsWith('error') ? 'errore, ultimo snapshot' : data.kraken.source === 'live' ? 'diretta' : data.kraken.source === 'last_snapshot' ? 'ultimo snapshot' : 'n/d'}</span>
+                        <Button variant="tinted" size="small" loading={syncing} disabled={!online} onClick={sync}>Sincronizza</Button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="wl-stat"><span className="t-subhead t-label-2">Chiavi API non configurate</span><Badge>Non attivo</Badge></div>
+                  )}
+                </div>
+              </Section>
+
+              {!isDesktop && (
+                <Section title="Impostazioni">
+                  <Row leading={<IconTile icon="Settings" color="gray" />} title="Impostazioni patrimonio" accessory="chevron"
+                    onClick={() => (settings.data ? openWealthSettings(settings.data) : toast('Impostazioni non disponibili'))} />
+                </Section>
               )}
             </div>
-          </Section>
-
-          <Section title="Impostazioni">
-            <Row leading={<IconTile icon="Settings" color="gray" />} title="Impostazioni patrimonio" accessory="chevron"
-              onClick={() => (settings.data ? openWealthSettings(settings.data) : toast('Impostazioni non disponibili'))} />
-          </Section>
+          </div>
         </>
       )}
     </Page>

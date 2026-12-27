@@ -1,4 +1,4 @@
-import { Plus, HandCoins, ArrowDownLeft, ArrowUpRight, ArrowLeftRight } from 'lucide-react';
+import { Plus, HandCoins, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Icon } from '@/ui/Icon';
 import { useRef } from 'react';
 import { navStore, switchTab } from './nav/store';
@@ -35,7 +35,6 @@ export function TabBar() {
         actions: [
           { id: 'expense', label: 'Spesa', icon: <ArrowUpRight size={18} /> },
           { id: 'income', label: 'Entrata', icon: <ArrowDownLeft size={18} /> },
-          { id: 'transfer', label: 'Giroconto', icon: <ArrowLeftRight size={18} /> },
           { id: 'loan', label: 'Prestito', icon: <HandCoins size={18} /> },
         ],
       });

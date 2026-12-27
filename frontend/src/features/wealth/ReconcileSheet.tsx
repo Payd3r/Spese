@@ -34,7 +34,6 @@ function ReconcileSheet({ accountId, name, currency, balance }: Props) {
     <Sheet
       detent="medium"
       title="Riconcilia saldo"
-      leading={<Button variant="plain" size="small" onClick={dismiss}>Annulla</Button>}
       footer={<Button fullWidth loading={busy} disabled={!valid || diff === 0} onClick={save}>Riconcilia</Button>}
       onDismissAttempt={() => (diff !== 0 && !busy ? confirmDiscard() : true)}
     >

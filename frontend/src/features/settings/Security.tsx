@@ -28,7 +28,6 @@ function PasswordSheet({ hasPassword, username, onDone }: { hasPassword: boolean
   };
   return (
     <Sheet detent="large" title={hasPassword ? 'Cambia password' : 'Imposta password'}
-      leading={<button className="nv-textbtn" onClick={dismiss}>Annulla</button>}
       footer={<Button loading={busy} disabled={!valid} onClick={save}>{hasPassword ? 'Cambia password' : 'Imposta password'}</Button>}>
       <form className="st-sheet-pad" onSubmit={(e) => { e.preventDefault(); if (valid) void save(); }}>
         <input type="text" name="username" autoComplete="username" defaultValue={username} hidden readOnly />

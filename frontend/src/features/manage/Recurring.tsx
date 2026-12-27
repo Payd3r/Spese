@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNav, presentSheet, haptic } from '@/app';
+import { useNav, useIsDesktop, presentSheet, haptic } from '@/app';
 import { Page, NavBar, Section, Row, IconTile, IconButton, Money, SkeletonRows, EmptyState, Banner, Button } from '@/ui';
 import { useRecurring, useCategories, useAccounts, refreshAll, errMsg, type Recurring as Rec } from './data';
 import { RecurringFormSheet, FREQ_LABEL, monthName } from './RecurringFormSheet';
@@ -9,6 +9,7 @@ const monthly = (r: Rec) => (r.frequency === 'monthly' ? r.amount : r.frequency 
 
 export default function Recurring() {
   const nav = useNav();
+  const isDesktop = useIsDesktop();
   const qc = useQueryClient();
   const { data, isLoading, error, refetch } = useRecurring();
   const { data: cats = [] } = useCategories();
@@ -18,8 +19,8 @@ export default function Recurring() {
   const when = (r: Rec) => `${FREQ_LABEL[r.frequency]} · il ${r.dayOfMonth}${r.frequency === 'yearly' ? ` ${monthName(r.startMonth).toLowerCase()}` : ''}`;
 
   return (
-    <Page onRefresh={() => refreshAll(qc)}>
-      <NavBar title="Ricorrenti" back={{ label: 'Altro', onClick: () => nav.pop() }} trailing={<IconButton icon="Plus" label="Nuova ricorrente" onClick={add} />} />
+    <Page className="mg-page" onRefresh={() => refreshAll(qc)}>
+      <NavBar title="Ricorrenti" back={isDesktop ? undefined : { label: 'Altro', onClick: () => nav.pop() }} trailing={<IconButton icon="Plus" label="Nuova ricorrente" onClick={add} />} />
       <div className="mg-pad">
         {isLoading && <SkeletonRows count={4} />}
         {error && !data && <Banner tone="negative" title="Impossibile caricare le ricorrenti" message={errMsg(error)} action={<Button size="small" variant="tinted" onClick={() => refetch()}>Riprova</Button>} />}

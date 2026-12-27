@@ -1,6 +1,9 @@
 /** Blocks every browser-owned gesture: zoom, callout, selection, drag, edge-swipe, rubber-band. */
 const INTERACTIVE = 'button,a,input,textarea,select,label,summary,[role="button"],[role="tab"],[data-tap]';
 
+const isDesktopPointer = () =>
+  typeof window !== 'undefined' && window.matchMedia('(any-hover: hover) and (any-pointer: fine), (min-width: 1024px)').matches;
+
 export function installGestures() {
   const opt = { passive: false } as const;
   const stop = (e: Event) => e.preventDefault();
@@ -10,13 +13,13 @@ export function installGestures() {
   // multi-touch move
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, opt);
 
-  // browser edge back/forward swipe
+  // browser edge back/forward swipe (touch only)
   document.addEventListener('touchstart', (e) => {
     const t = e.touches[0];
     if (t && (t.clientX < 22 || t.clientX > window.innerWidth - 22) && e.cancelable) e.preventDefault();
   }, opt);
 
-  // double-tap zoom on non-interactive targets
+  // double-tap zoom on non-interactive targets (touch only)
   let lastEnd = 0;
   document.addEventListener('touchend', (e) => {
     const now = Date.now();
@@ -25,22 +28,28 @@ export function installGestures() {
     lastEnd = now;
   }, opt);
 
-  // callout / context menu / drag
+  // callout / context menu / drag (mobile touch only; desktop preserves native selection, copy & context menus)
   document.addEventListener('contextmenu', (e) => {
+    if (isDesktopPointer()) return;
     const t = e.target as HTMLElement | null;
     if (t?.closest?.('input,textarea,[data-copyable]')) return;
     e.preventDefault();
   });
-  document.addEventListener('dragstart', stop);
+  document.addEventListener('dragstart', (e) => {
+    if (isDesktopPointer() && !(e.target instanceof HTMLImageElement) && !(e.target instanceof HTMLAnchorElement)) return;
+    e.preventDefault();
+  });
   document.addEventListener('selectstart', (e) => {
+    if (isDesktopPointer()) return;
     const t = e.target as Node | null;
     const el = t instanceof Element ? t : t?.parentElement;
     if (el?.closest('input,textarea,.selectable,[data-copyable]')) return;
     e.preventDefault();
   });
 
-  // copy policy: only inside inputs or [data-copyable]
+  // copy policy: mobile locks copy to inputs/[data-copyable]; desktop allows normal copy
   document.addEventListener('copy', (e) => {
+    if (isDesktopPointer()) return;
     const sel = document.getSelection();
     const node = sel?.anchorNode;
     const el = node instanceof Element ? node : node?.parentElement;

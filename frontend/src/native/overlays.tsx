@@ -22,7 +22,7 @@ export interface AlertButton { label: string; value?: string; style?: 'default' 
 type Overlay =
   | { id: string; kind: 'alert'; title: string; message?: string; buttons: AlertButton[]; resolve: (v: string | undefined) => void }
   | { id: string; kind: 'action'; title?: string; message?: string; actions: ActionItem[]; cancelLabel: string; resolve: (v: string | null) => void }
-  | { id: string; kind: 'menu'; anchor: HTMLElement; rect: DOMRect; actions: ActionItem[]; preview: boolean; resolve: (v: string | null) => void };
+  | { id: string; kind: 'menu'; anchor: HTMLElement; rect: DOMRect; actions: ActionItem[]; preview: boolean; align?: 'left' | 'right'; width?: number; isPoint?: boolean; resolve: (v: string | null) => void };
 
 const store = createStore<{ items: Overlay[] }>({ items: [] });
 let seq = 1;
@@ -84,18 +84,32 @@ export async function confirmDiscard(opts: { title?: string; label?: string } = 
   return r === 'discard';
 }
 
-/** Long-press style menu anchored to an element with blurred backdrop and optional preview clone. */
-export function contextMenu(opts: { anchor: HTMLElement; actions: ActionItem[]; preview?: boolean }) {
+/** Long-press style menu anchored to an element (or cursor point on desktop) with blurred backdrop on mobile and optional preview clone. */
+export function contextMenu(opts: {
+  anchor: HTMLElement;
+  actions: ActionItem[];
+  preview?: boolean;
+  point?: { x: number; y: number };
+  align?: 'left' | 'right';
+  matchWidth?: boolean;
+  width?: number;
+}) {
+  const anchorRect = opts.anchor.getBoundingClientRect();
+  const rect = opts.point
+    ? new DOMRect(opts.point.x, opts.point.y, 0, 0)
+    : anchorRect;
+  const width = opts.matchWidth ? Math.max(180, Math.round(anchorRect.width)) : opts.width;
   return new Promise<string | null>((resolve) => {
     add({
-      id: nid(), kind: 'menu', anchor: opts.anchor, rect: opts.anchor.getBoundingClientRect(),
-      actions: opts.actions, preview: opts.preview ?? true, resolve,
+      id: nid(), kind: 'menu', anchor: opts.anchor, rect,
+      actions: opts.actions, preview: opts.point ? false : (opts.preview ?? true),
+      align: opts.align, width, isPoint: !!opts.point, resolve,
     });
   });
 }
 
 /**
- * Spread on a row to get a context menu on long-press:
+ * Spread on a row to get a context menu on long-press (touch) or right-click (desktop):
  *   const lp = useLongPressMenu(() => [{label:'Modifica', onSelect}, ...]);  <div {...lp}>
  */
 export function useLongPressMenu(getActions: () => ActionItem[], opts: { delay?: number; preview?: boolean } = {}) {
@@ -125,7 +139,15 @@ export function useLongPressMenu(getActions: () => ActionItem[], opts: { delay?:
     },
     onTouchEnd: cancel,
     onTouchCancel: cancel,
-    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onContextMenu: (e: React.MouseEvent<HTMLElement>) => {
+      const desktop = window.matchMedia('(any-hover: hover) and (any-pointer: fine), (min-width: 1024px)').matches;
+      if (!desktop) { e.preventDefault(); return; }
+      const actions = ga.current();
+      if (!actions.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      contextMenu({ anchor: e.currentTarget, actions, preview: false, point: { x: e.clientX, y: e.clientY } });
+    },
   };
 }
 
@@ -216,12 +238,15 @@ function MenuView({ o }: { o: Extract<Overlay, { kind: 'menu' }> }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const prevRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number; origin: string } | null>(null);
-  const W = 250, vw = window.innerWidth, vh = window.innerHeight;
+  const desktop = window.matchMedia('(min-width: 1024px)').matches;
+  const W = o.width ?? (desktop && !o.preview ? 228 : 250);
+  const vw = window.innerWidth, vh = window.innerHeight;
   const r = o.rect;
   const prevH = Math.min(r.height, vh * 0.4);
 
   useLayoutEffect(() => {
-    const mh = menuRef.current?.offsetHeight ?? o.actions.length * 44;
+    const gap = desktop && !o.preview ? 6 : 10;
+    const mh = menuRef.current?.offsetHeight ?? o.actions.length * (desktop && !o.preview ? 38 : 44);
     const top = r.top, bottom = Math.min(r.bottom, r.top + prevH);
     const probe = document.createElement('div');
     probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0';
@@ -229,15 +254,29 @@ function MenuView({ o }: { o: Extract<Overlay, { kind: 'menu' }> }) {
     const cs = getComputedStyle(probe);
     const minY = (parseFloat(cs.paddingTop) || 0) + 8, maxBottom = vh - (parseFloat(cs.paddingBottom) || 0) - 8;
     probe.remove();
-    let y = bottom + 10;
-    let origin = 'top';
+    let y = bottom + gap;
+    let vOrigin = 'top';
     if (y + mh > maxBottom) {
-      if (top - mh - 10 >= minY) { y = top - mh - 10; origin = 'bottom'; }
-      else { y = Math.max(minY, maxBottom - mh); origin = 'bottom'; } // neither side fits: overlay the row, kept inside the safe area
+      if (top - mh - gap >= minY) { y = top - mh - gap; vOrigin = 'bottom'; }
+      else { y = Math.max(minY, maxBottom - mh); vOrigin = 'bottom'; }
     }
-    const left = Math.min(Math.max(12, r.left + (r.width > W ? 12 : 0)), vw - W - 12);
-    setPos({ top: y, left, origin });
-  }, [o, r, prevH, vh, vw]);
+    let left: number;
+    let hOrigin = 'left';
+    if (desktop && !o.preview) {
+      if (o.isPoint) {
+        left = r.left;
+        if (left + W > vw - 12 && r.left - W >= 12) { left = r.left - W; hOrigin = 'right'; }
+      } else {
+        const alignRight = o.align === 'right' || (!o.align && r.left + r.width / 2 > vw / 2);
+        if (alignRight) { left = r.right - W; hOrigin = 'right'; }
+        else { left = r.left; hOrigin = 'left'; }
+      }
+      left = Math.min(Math.max(12, left), vw - W - 12);
+    } else {
+      left = Math.min(Math.max(12, r.left + (r.width > W ? 12 : 0)), vw - W - 12);
+    }
+    setPos({ top: y, left, origin: `${vOrigin} ${hOrigin}` });
+  }, [o, r, prevH, vh, vw, W, desktop]);
 
   useEffect(() => {
     if (!o.preview || !prevRef.current) return;
@@ -249,7 +288,7 @@ function MenuView({ o }: { o: Extract<Overlay, { kind: 'menu' }> }) {
   }, [o, r.width]);
 
   return (
-    <div className={`nv-ov nv-menu-wrap ${cls}`} role="dialog" aria-modal="true">
+    <div className={`nv-ov nv-menu-wrap ${!o.preview ? 'is-dropdown' : ''} ${cls}`} role="dialog" aria-modal="true">
       <div className="nv-scrim is-blur" onClick={() => close(() => o.resolve(null))} />
       {o.preview && (
         <div ref={prevRef} className="nv-menu-preview" style={{ top: r.top, left: r.left, width: r.width, maxHeight: prevH }} />
@@ -257,7 +296,7 @@ function MenuView({ o }: { o: Extract<Overlay, { kind: 'menu' }> }) {
       <div
         ref={menuRef}
         className="nv-menu glass"
-        style={{ top: pos?.top ?? -999, left: pos?.left ?? 0, width: W, transformOrigin: `${pos?.origin ?? 'top'} left`, visibility: pos ? 'visible' : 'hidden' }}
+        style={{ top: pos?.top ?? -999, left: pos?.left ?? 0, width: W, transformOrigin: pos?.origin ?? 'top left', visibility: pos ? 'visible' : 'hidden' }}
         role="menu"
       >
         {o.actions.map((a, i) => (

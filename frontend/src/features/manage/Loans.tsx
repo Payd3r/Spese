@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNav, presentSheet, haptic } from '@/app';
+import { useNav, useIsDesktop, presentSheet, haptic } from '@/app';
 import { Page, NavBar, Section, Row, IconTile, IconButton, Segmented, Money, ProgressBar, Badge, SkeletonRows, EmptyState, Banner, Button, formatDate } from '@/ui';
 import type { Loan } from '@/types/api';
 import { useLoans, refreshAll, errMsg } from './data';
@@ -12,6 +12,7 @@ const remainingOf = (l: Loan) => Math.max(0, (l.amount || 0) - (l.totalRepaid ||
 
 export default function Loans() {
   const nav = useNav();
+  const isDesktop = useIsDesktop();
   const qc = useQueryClient();
   const [status, setStatus] = useState<'active' | 'closed'>('active');
   const { data, isLoading, error, refetch } = useLoans();
@@ -24,8 +25,8 @@ export default function Loans() {
   const add = () => { haptic('light'); presentSheet(<LoanFormSheet />); };
 
   return (
-    <Page onRefresh={() => refreshAll(qc)}>
-      <NavBar title="Prestiti" back={{ label: 'Altro', onClick: () => nav.pop() }} trailing={<IconButton icon="Plus" label="Nuovo prestito" onClick={add} />} />
+    <Page className="mg-page" onRefresh={() => refreshAll(qc)}>
+      <NavBar title="Prestiti" back={isDesktop ? undefined : { label: 'Altro', onClick: () => nav.pop() }} trailing={<IconButton icon="Plus" label="Nuovo prestito" onClick={add} />} />
       <div className="mg-pad">
         {owed.length > 0 && (
           <div className="mg-sum">

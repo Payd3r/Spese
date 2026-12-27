@@ -15,3 +15,156 @@
 .is-spinning svg { animation: wl-spin 1s linear infinite; }
 @keyframes wl-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .is-spinning svg { animation: none; opacity: .5; } }
+
+.wl-nav-trail { display: inline-flex; align-items: center; gap: 4px; }
+.wl-hero-head { display: inline-flex; align-items: center; gap: 4px; }
+.wl-grid-top, .wl-hero-card, .wl-grid-bot, .wl-col-main, .wl-col-side, .wl-acc-detail, .wl-acc-hero-info { display: contents; }
+
+@media (min-width: 1024px) {
+  .wl-banner { margin: 0 0 16px; }
+  .wl-skel { padding: 0; }
+
+  .wl-grid-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+    gap: 20px;
+    margin-bottom: 20px;
+    align-items: stretch;
+  }
+  .wl-hero-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    background: var(--surface);
+    border: var(--dt-card-border);
+    border-radius: var(--r-lg);
+    padding: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .wl-hero { padding: 0; gap: 6px; }
+  .wl-hero-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 20px;
+    border-bottom: .5px solid color-mix(in srgb, var(--separator) 50%, transparent);
+    min-height: 46px;
+  }
+  .wl-hero-title { font-size: 13px; font-weight: 600; color: var(--label-2); }
+  .wl-hero > .ui-money-hero { padding: 18px 20px 0; }
+  .wl-deltas { padding: 0 20px 8px; }
+  .wl-chart { padding: 4px 20px 0; margin: 0; flex: 1; display: flex; flex-direction: column; }
+  .wl-chart .ui-linechart { flex: 1; display: flex; flex-direction: column; }
+  .wl-chart .ui-linechart-area { position: relative; flex: 1; height: 0 !important; min-height: 200px; }
+  .wl-chart .ui-linechart-area > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wl-range { padding: 12px 20px 18px; margin: 0; max-width: 360px; }
+
+  /* Unified internal card headers for ALL sections on Patrimonio */
+  .wl-grid-top .ui-section,
+  .wl-grid-bot .ui-section {
+    margin: 0;
+    background: var(--surface);
+    border: var(--dt-card-border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .wl-grid-top .ui-section-head,
+  .wl-grid-bot .ui-section-head {
+    padding: 13px 18px;
+    border-bottom: .5px solid color-mix(in srgb, var(--separator) 50%, transparent);
+    min-height: 46px;
+  }
+  .wl-grid-top .ui-section-title,
+  .wl-grid-bot .ui-section-title {
+    font-size: 13px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--label-2);
+  }
+  .wl-grid-top .ui-card,
+  .wl-grid-bot .ui-card,
+  .wl-grid-bot .ui-list {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  /* Composizione: side-by-side bigger donut + right-aligned legend */
+  .wl-comp-sec { height: 100%; }
+  .wl-donut {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 22px;
+  }
+  .wl-donut .ui-donut-wrap {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+  }
+  .wl-donut .ui-donut {
+    width: 174px !important;
+    height: 174px !important;
+    flex: none;
+  }
+  .wl-donut .ui-donut svg {
+    width: 100%;
+    height: 100%;
+  }
+  .wl-donut .ui-legend {
+    flex: 1;
+    min-width: 140px;
+    gap: 12px;
+  }
+  .wl-donut .ui-legend li { font-size: 13.5px; line-height: 18px; }
+
+  .wl-grid-bot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+    gap: 20px;
+    align-items: start;
+  }
+  .wl-col-main, .wl-col-side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .wl-kraken { padding: 16px 18px 8px; }
+  .wl-stat { padding: 12px 18px 16px; }
+
+  /* AccountDetail */
+  .wl-acc-page { --dt-max-w: 1080px; }
+  .wl-acc-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 8px;
+  }
+  .wl-acc-hero {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    background: var(--surface);
+    border: var(--dt-card-border);
+    border-radius: var(--r-lg);
+    padding: 24px 28px;
+  }
+  .wl-acc-hero-info { display: flex; flex-direction: column; gap: 4px; }
+  .wl-acc-hero .wl-hero-actions { margin: 0; }
+}
+
+@media (min-width: 1920px) {
+  .wl-grid-top { grid-template-columns: minmax(0, 1fr) minmax(440px, 520px); gap: 24px; margin-bottom: 24px; }
+  .wl-grid-bot { grid-template-columns: minmax(0, 1fr) minmax(440px, 520px); gap: 24px; }
+  .wl-chart .ui-linechart-area { min-height: 240px; }
+  .wl-donut .ui-donut { width: 196px !important; height: 196px !important; }
+}

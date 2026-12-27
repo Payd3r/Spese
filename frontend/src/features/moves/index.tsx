@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SyncIndicator, setTabBadge, useNav, useRoute } from '@/app';
+import { SyncIndicator, setTabBadge, useIsDesktop, useNav, useRoute } from '@/app';
 import { haptic, confirmDestructive } from '@/native';
 import { Banner, Button, Chip, EmptyState, Icon, IconButton, NavBar, Page, SearchField, Skeleton, SkeletonRows, Spinner, formatDayRelative, formatMoney, useScrollRoot, cx } from '@/ui';
 import { isCountedTransaction } from '@/lib/cacheManager';
@@ -48,6 +48,7 @@ function groupByDay(items: Move[]): Group[] {
 
 export default function Moves() {
   const nav = useNav();
+  const isDesktop = useIsDesktop();
   const { props: routeProps, query } = useRoute();
   const filters = useFilters();
   // initial filters from other features: nav.push('/moves?categoryId=&startDate=&endDate=&type=', { filters })
@@ -87,6 +88,17 @@ export default function Moves() {
 
   const startSelect = useCallback((m?: Move) => { setSelecting(true); setSel(new Set(m ? [m.key] : [])); if (m) haptic('selection'); }, []);
   const stopSelect = useCallback(() => { setSelecting(false); setSel(new Set()); }, []);
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.documentElement.classList.contains('sheet-open') || document.querySelector('.nv-overlay-host .nv-ov')) return;
+      e.preventDefault();
+      stopSelect();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selecting, stopSelect]);
   const toggle = useCallback((m: Move) => { haptic('selection'); setSel((s) => { const n = new Set(s); if (n.has(m.key)) n.delete(m.key); else n.add(m.key); return n; }); }, []);
   const chosen = useMemo(() => items.filter((m) => sel.has(m.key)), [items, sel]);
   const allSelected = items.length > 0 && chosen.length === items.length;
@@ -145,15 +157,22 @@ export default function Moves() {
         <NavBar title={selecting ? (chosen.length ? (chosen.length === 1 ? "1 selezionato" : `${chosen.length} selezionati`) : 'Seleziona') : 'Movimenti'} large
           leading={selecting ? <Button variant="plain" size="medium" onClick={stopSelect}>Fine</Button> : undefined}
           trailing={trailing}
-          search={!selecting ? <SearchField value={searchInput} onChange={setSearchInput} placeholder="Cerca movimenti" /> : undefined} />
+          search={!isDesktop && !selecting ? <SearchField value={searchInput} onChange={setSearchInput} placeholder="Cerca movimenti" /> : undefined} />
 
-        <div className="mv-chips" role="toolbar" aria-label="Filtri rapidi">
-          <Chip selected={noQuick} onClick={() => quick({ kind: 'all', review: false, ...(monthOn ? { datePreset: 'all' as const } : {}) })}>Tutti</Chip>
-          <Chip selected={filters.kind === 'expense'} onClick={() => quick({ kind: filters.kind === 'expense' ? 'all' : 'expense' })}>Spese</Chip>
-          <Chip selected={filters.kind === 'income'} onClick={() => quick({ kind: filters.kind === 'income' ? 'all' : 'income' })}>Entrate</Chip>
-          <Chip selected={filters.kind === 'transfer'} onClick={() => quick({ kind: filters.kind === 'transfer' ? 'all' : 'transfer' })}>Giroconti</Chip>
-          <Chip selected={filters.review} leading={reviewCount ? <span className="mv-chip-dot" aria-hidden /> : undefined} onClick={() => quick({ review: !filters.review })}>Da rivedere{reviewCount ? ` · ${reviewCount}` : ''}</Chip>
-          <Chip selected={monthOn} onClick={() => quick({ datePreset: monthOn ? 'all' : 'this_month', startDate: '', endDate: '' })}>Questo mese</Chip>
+        <div className="mv-toolbar">
+          <div className="mv-chips" role="toolbar" aria-label="Filtri rapidi">
+            <Chip selected={noQuick} onClick={() => quick({ kind: 'all', review: false, ...(monthOn ? { datePreset: 'all' as const } : {}) })}>Tutti</Chip>
+            <Chip selected={filters.kind === 'expense'} onClick={() => quick({ kind: filters.kind === 'expense' ? 'all' : 'expense' })}>Spese</Chip>
+            <Chip selected={filters.kind === 'income'} onClick={() => quick({ kind: filters.kind === 'income' ? 'all' : 'income' })}>Entrate</Chip>
+            <Chip selected={filters.kind === 'transfer'} onClick={() => quick({ kind: filters.kind === 'transfer' ? 'all' : 'transfer' })}>Giroconti</Chip>
+            <Chip selected={filters.review} leading={reviewCount ? <span className="mv-chip-dot" aria-hidden /> : undefined} onClick={() => quick({ review: !filters.review })}>Da rivedere{reviewCount ? ` · ${reviewCount}` : ''}</Chip>
+            <Chip selected={monthOn} onClick={() => quick({ datePreset: monthOn ? 'all' : 'this_month', startDate: '', endDate: '' })}>Questo mese</Chip>
+          </div>
+          {isDesktop && !selecting && (
+            <div className="mv-toolbar-search">
+              <SearchField value={searchInput} onChange={setSearchInput} placeholder="Cerca movimenti" />
+            </div>
+          )}
         </div>
         {active.length > 0 && (
           <div className="mv-chips is-active" aria-label="Filtri attivi">

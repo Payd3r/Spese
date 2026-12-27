@@ -4,9 +4,9 @@ import { useLongPressMenu, copyText } from '@/native';
 import { nav } from '@/app';
 import { movesQuery, type CatRow } from './model';
 
-export function Section2({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+export function Section2({ title, children, action, className }: { title: string; children: React.ReactNode; action?: React.ReactNode; className?: string }) {
   return (
-    <section className="ui-section">
+    <section className={className ? `ui-section ${className}` : 'ui-section'}>
       <div className="ui-section-head"><h2 className="t-footnote ui-section-title">{title}</h2>{action}</div>
       {children}
     </section>

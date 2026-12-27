@@ -136,7 +136,7 @@ html.kb-open .nv-sheet { left: 0; right: 0; bottom: 0; border-radius: var(--r-sh
 .nv-sheet-slot { display: flex; align-items: center; min-width: 0; }
 .nv-sheet-slot.is-trail { justify-content: flex-end; }
 .nv-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: max(8px, calc(var(--sab) - var(--sheet-m) + 4px)); }
-.nv-sheet-body.is-noscroll { overflow: hidden; display: flex; flex-direction: column; }
+.nv-sheet-body.is-noscroll { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0; }
 .nv-sheet-foot {
   flex: none; padding: 10px 20px max(14px, calc(var(--sab) - var(--sheet-m) + 4px)); border-top: .5px solid var(--separator);
   background: color-mix(in srgb, var(--surface) 70%, transparent);

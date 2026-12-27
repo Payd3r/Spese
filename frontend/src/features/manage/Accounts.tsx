@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNav, useLongPressMenu, presentSheet, haptic } from '@/app';
+import { useNav, useLongPressMenu, useIsDesktop, presentSheet, haptic } from '@/app';
 import { Page, NavBar, Section, Row, IconTile, IconButton, Money, SkeletonRows, EmptyState, Banner, Button, formatMoney } from '@/ui';
 import type { Account } from '@/types/api';
 import { useAccounts, refreshAll, errMsg } from './data';
@@ -26,6 +26,7 @@ function AccountRow({ a }: { a: Account }) {
 
 export default function Accounts() {
   const nav = useNav();
+  const isDesktop = useIsDesktop();
   const qc = useQueryClient();
   const { data, isLoading, error, refetch } = useAccounts();
   const groups = useMemo(() => {
@@ -36,8 +37,8 @@ export default function Accounts() {
   const add = () => { haptic('light'); presentSheet(<AccountFormSheet />); };
 
   return (
-    <Page onRefresh={() => refreshAll(qc)}>
-      <NavBar title="Conti" back={{ label: 'Altro', onClick: () => nav.pop() }}
+    <Page className="mg-page" onRefresh={() => refreshAll(qc)}>
+      <NavBar title="Conti" back={isDesktop ? undefined : { label: 'Altro', onClick: () => nav.pop() }}
         trailing={<IconButton icon="Plus" label="Nuovo conto" onClick={add} />} />
       <div className="mg-pad">
         {isLoading && <SkeletonRows count={4} />}

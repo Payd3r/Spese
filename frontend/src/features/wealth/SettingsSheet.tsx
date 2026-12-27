@@ -32,7 +32,6 @@ function SettingsSheet({ settings }: { settings: WealthSettings }) {
 
   return (
     <Sheet detent="large" title="Impostazioni patrimonio"
-      leading={<Button variant="plain" size="small" onClick={dismiss}>Annulla</Button>}
       footer={<Button fullWidth loading={busy} disabled={!valid || !dirty} onClick={save}>Salva</Button>}
       onDismissAttempt={() => (dirty && !busy ? confirmDiscard() : true)}>
       <Stack gap={16} style={{ padding: '4px 16px 16px' }}>

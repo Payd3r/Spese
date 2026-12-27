@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { CheckCircle2, AlertCircle, WifiOff, Info } from 'lucide-react';
+import { CheckCircle2, AlertCircle, WifiOff, Info, X } from 'lucide-react';
 import { toastStore, dismissToast, type ToastItem } from './toast';
 import { haptic } from './haptics';
 
@@ -38,6 +38,14 @@ function ToastView({ t }: { t: ToastItem }) {
           {t.undoLabel ?? 'Annulla'}
         </button>
       )}
+      <button
+        type="button"
+        className="nv-toast-close"
+        aria-label="Chiudi notifica"
+        onClick={() => dismissToast(t.id)}
+      >
+        <X size={14} strokeWidth={2.2} aria-hidden />
+      </button>
     </div>
   );
 }

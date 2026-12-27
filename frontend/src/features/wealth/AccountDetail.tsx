@@ -43,17 +43,19 @@ export default function AccountDetail() {
   }
 
   return (
-    <Page tabbar onRefresh={refresh} aria-label="Dettaglio conto">
+    <Page className="wl-acc-page" tabbar onRefresh={refresh} aria-label="Dettaglio conto">
       <NavBar title={a?.name ?? 'Conto'} subtitle={a ? (a.kind === 'investment' ? 'Conto investimenti' : 'Conto liquidità') : undefined} large back={{ label: 'Patrimonio', onClick: () => nav.pop() }} />
       {!online && <Banner className="wl-banner" tone="warning" title="Sei offline" />}
 
       {acc.isError && !a ? (
         <EmptyState icon="WifiOff" title="Conto non caricato" action={<Button variant="tinted" size="medium" onClick={() => acc.refetch()}>Riprova</Button>} />
       ) : (
-        <>
-          <section className="wl-hero" aria-label="Saldo">
-            <div className="t-footnote t-label-2">{a?.kind === 'investment' ? 'Capitale versato' : 'Saldo'} <MetricInfo metric="accountBalance" /></div>
-            {a ? <Money hero value={a.balance} currency={cur} /> : <Skeleton width={220} height={52} radius={12} />}
+        <div className="wl-acc-detail">
+          <section className="wl-hero wl-acc-hero" aria-label="Saldo">
+            <div className="wl-acc-hero-info">
+              <div className="t-footnote t-label-2">{a?.kind === 'investment' ? 'Capitale versato' : 'Saldo'} <MetricInfo metric="accountBalance" /></div>
+              {a ? <Money hero value={a.balance} currency={cur} /> : <Skeleton width={220} height={52} radius={12} />}
+            </div>
             <div className="wl-hero-actions">
               <Button variant="tinted" size="medium" disabled={!a || !online} onClick={() => a && openReconcile(a.id, { name: a.name, currency: a.currency, balance: a.balance })}>Riconcilia saldo</Button>
             </div>
@@ -79,7 +81,7 @@ export default function AccountDetail() {
               ))}
           </Section>
           {txs.data && txs.data.length >= 40 && <div className="t-footnote t-label-2" style={{ textAlign: 'center', paddingBottom: 16 }}><Badge>Ultimi 40 movimenti</Badge></div>}
-        </>
+        </div>
       )}
     </Page>
   );
